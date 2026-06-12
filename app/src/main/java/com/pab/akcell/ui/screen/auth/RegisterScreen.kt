@@ -2,11 +2,9 @@ package com.pab.akcell.ui.screen.auth
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -21,15 +19,11 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import com.pab.akcell.R
 import kotlinx.coroutines.launch
 
 @Composable
@@ -56,15 +50,12 @@ fun RegisterScreen(
         launch { contentScale.animateTo(1f, tween(1000, easing = EaseOutQuart)) }
     }
 
-    val bgColor = Color(0xFF0A0A0E)
-    val primaryRed = Color(0xFFE53935)
+    val bgColor      = Color(0xFF0A0A0E)
+    val primaryRed   = Color(0xFFE53935)
     val surfaceColor = Color(0xFF16161E)
 
-    // Handle Success Result
     LaunchedEffect(success) {
-        if (success) {
-            showDialog = true
-        }
+        if (success) showDialog = true
     }
 
     Box(
@@ -72,27 +63,31 @@ fun RegisterScreen(
             .fillMaxSize()
             .background(bgColor)
     ) {
-        // --- Ambient Background (Matching Splash & Login) ---
+
+        // ── Ambient red glow top ──────────────────────────────────────────────
         Box(
             modifier = Modifier
-                .align(Alignment.TopStart)
-                .size(400.dp)
-                .offset(x = (-150).dp, y = (-100).dp)
-                .alpha(0.12f)
-                .blur(100.dp)
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(320.dp)
+                .alpha(0.18f)
+                .blur(90.dp)
                 .background(
-                    Brush.radialGradient(colors = listOf(primaryRed, Color.Transparent))
+                    Brush.verticalGradient(listOf(primaryRed, Color.Transparent))
                 )
         )
 
+        // ── Decorative concentric rings ───────────────────────────────────────
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val center = Offset(size.width - 50.dp.toPx(), 150.dp.toPx())
-            drawCircle(
-                color = Color.White.copy(alpha = 0.02f),
-                radius = 180.dp.toPx(),
-                center = center,
-                style = Stroke(width = 1.dp.toPx())
-            )
+            val center = Offset(size.width / 2f, 200.dp.toPx())
+            listOf(130.dp, 190.dp, 250.dp).forEach { r ->
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.025f),
+                    radius = r.toPx(),
+                    center = center,
+                    style = Stroke(width = 1.dp.toPx())
+                )
+            }
         }
 
         Column(
@@ -104,66 +99,53 @@ fun RegisterScreen(
                 .scale(contentScale.value),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(60.dp))
+            Spacer(modifier = Modifier.height(88.dp))
 
-            // --- Brand Identity ---
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(80.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(50.dp)
-                        .blur(25.dp)
-                        .alpha(0.4f)
-                        .background(primaryRed, CircleShape)
-                )
-                Surface(
-                    modifier = Modifier.size(60.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    color = primaryRed,
-                    shadowElevation = 8.dp
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(10.dp)) {
-                        Image(
-                            painter = painterResource(id = R.drawable.logo),
-                            contentDescription = "AK CELL Logo",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Fit,
-                            colorFilter = ColorFilter.tint(Color.White)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
+            // ── Brand wordmark ────────────────────────────────────────────────
             Text(
                 text = "AK CELL",
-                style = MaterialTheme.typography.headlineSmall.copy(
+                style = MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = FontWeight.Black,
-                    letterSpacing = 6.sp,
+                    letterSpacing = 8.sp,
                     color = Color.White
                 )
             )
-            
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "CREATE ACCOUNT",
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp,
-                    color = primaryRed.copy(alpha = 0.8f)
+                    letterSpacing = 4.sp,
+                    color = primaryRed.copy(alpha = 0.85f)
                 )
             )
+            Spacer(modifier = Modifier.height(16.dp))
+            // thin gradient divider
+            Box(
+                modifier = Modifier
+                    .width(48.dp)
+                    .height(2.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, primaryRed, Color.Transparent)
+                        ),
+                        RoundedCornerShape(1.dp)
+                    )
+            )
 
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(48.dp))
 
-            // --- Register Form ---
+            // ── Register card ─────────────────────────────────────────────────
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(32.dp),
-                color = surfaceColor.copy(alpha = 0.6f),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.05f))
+                shape = RoundedCornerShape(28.dp),
+                color = surfaceColor.copy(alpha = 0.85f),
+                border = androidx.compose.foundation.BorderStroke(
+                    0.5.dp, primaryRed.copy(alpha = 0.18f)
+                )
             ) {
                 Column(
-                    modifier = Modifier.padding(24.dp),
+                    modifier = Modifier.padding(28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -177,11 +159,14 @@ fun RegisterScreen(
                     Text(
                         text = "Experience the smart digital solution",
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            color = Color.Gray
+                            color = Color.White.copy(alpha = 0.4f)
                         ),
-                        modifier = Modifier.align(Alignment.Start).padding(bottom = 24.dp)
+                        modifier = Modifier
+                            .align(Alignment.Start)
+                            .padding(bottom = 28.dp)
                     )
 
+                    // Username
                     ModernAuthTextField(
                         value = username,
                         onValueChange = { username = it },
@@ -190,8 +175,9 @@ fun RegisterScreen(
                         primaryColor = primaryRed
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
+                    // Email
                     ModernAuthTextField(
                         value = email,
                         onValueChange = { email = it },
@@ -200,8 +186,9 @@ fun RegisterScreen(
                         primaryColor = primaryRed
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
+                    // Password
                     ModernAuthTextField(
                         value = password,
                         onValueChange = { password = it },
@@ -213,11 +200,12 @@ fun RegisterScreen(
                         primaryColor = primaryRed
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
+                    // Confirm Password
                     ModernAuthTextField(
-                        value = password,
-                        onValueChange = { password = it },
+                        value = confirmPassword,
+                        onValueChange = { confirmPassword = it },
                         label = "Confirm Password",
                         icon = Icons.Default.GppGood,
                         isPassword = true,
@@ -226,23 +214,27 @@ fun RegisterScreen(
                         primaryColor = primaryRed
                     )
 
+                    // Error message
                     if (error != null) {
                         Text(
                             text = error,
                             color = primaryRed,
                             fontSize = 12.sp,
-                            modifier = Modifier.padding(top = 12.dp).align(Alignment.Start)
+                            modifier = Modifier
+                                .padding(top = 12.dp)
+                                .align(Alignment.Start)
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(32.dp))
+                    Spacer(modifier = Modifier.height(28.dp))
 
+                    // Register button
                     Button(
-                        onClick = { viewModel.register(username, email, password, password) },
+                        onClick = { viewModel.register(username, email, password, confirmPassword) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(56.dp),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = primaryRed,
                             contentColor = Color.White
@@ -250,27 +242,36 @@ fun RegisterScreen(
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                     ) {
                         if (viewModel.isLoading) {
-                            CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.White, strokeWidth = 2.dp)
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
                         } else {
-                            Text("CREATE ACCOUNT", fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                            Text(
+                                text = "CREATE ACCOUNT",
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 1.5.sp
+                            )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
+            // ── Sign in link ──────────────────────────────────────────────────
             TextButton(onClick = { navController.navigate("login") }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Already a member? ", color = Color.Gray)
-                    Text("Sign In", color = primaryRed, fontWeight = FontWeight.Bold)
+                    Text("Already a member? ", color = Color.White.copy(alpha = 0.35f), fontSize = 13.sp)
+                    Text("Sign In", color = primaryRed, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(40.dp))
         }
 
-        // Custom Success Dialog
+        // ── Success dialog ────────────────────────────────────────────────────
         if (showDialog) {
             SuccessDialog(
                 message = "Your account has been successfully created.\nPlease login to start your journey.",

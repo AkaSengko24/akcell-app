@@ -264,39 +264,7 @@ fun CustomerScreen(
                 }
             }
 
-            // SECTION: LAYANAN UTAMA
-            item {
-                Spacer(modifier = Modifier.height(32.dp))
-                Text(
-                    "LAYANAN UTAMA",
-                    fontWeight = FontWeight.Black,
-                    fontSize = 13.sp,
-                    color = textGray,
-                    letterSpacing = 1.5.sp,
-                    modifier = Modifier.padding(horizontal = 24.dp)
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    ServiceItem("Pulsa", Icons.Default.Call, Color(0xFFFF5252).copy(alpha = 0.15f), Color(0xFFFF5252)) {
-                        navController.navigate("category/Pulsa")
-                    }
-                    ServiceItem("Data", Icons.Default.Wifi, Color(0xFF00BFA5).copy(alpha = 0.15f), Color(0xFF00BFA5)) {
-                        navController.navigate("category/Data")
-                    }
-                    ServiceItem("Tagihan", Icons.Default.Description, Color(0xFFFFD600).copy(alpha = 0.15f), Color(0xFFFFD600)) {
-                        navController.navigate("category/PLN")
-                    }
-                    ServiceItem("E-Wallet", Icons.Default.Storefront, Color(0xFF7C4DFF).copy(alpha = 0.15f), Color(0xFF7C4DFF)) {
-                        navController.navigate("category/E-wallet")
-                    }
-                }
-            }
-
-            // SECTION: BANNER PROMO
+            // SECTION: BANNER PROMO (SEKARANG DI ATAS LAYANAN UTAMA)
             item {
                 Spacer(modifier = Modifier.height(32.dp))
                 HorizontalPager(
@@ -330,6 +298,38 @@ fun CustomerScreen(
                                 .clip(RoundedCornerShape(50))
                                 .background(if (isActive) primaryRed else Color(0xFF32323D))
                         )
+                    }
+                }
+            }
+
+            // SECTION: LAYANAN UTAMA
+            item {
+                Spacer(modifier = Modifier.height(32.dp))
+                Text(
+                    "LAYANAN UTAMA",
+                    fontWeight = FontWeight.Black,
+                    fontSize = 13.sp,
+                    color = textGray,
+                    letterSpacing = 1.5.sp,
+                    modifier = Modifier.padding(horizontal = 24.dp)
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    ServiceItem("Pulsa", Icons.Default.Call, Color(0xFFFF5252).copy(alpha = 0.15f), Color(0xFFFF5252)) {
+                        navController.navigate("category/Pulsa")
+                    }
+                    ServiceItem("Data", Icons.Default.Wifi, Color(0xFF00BFA5).copy(alpha = 0.15f), Color(0xFF00BFA5)) {
+                        navController.navigate("category/Data")
+                    }
+                    ServiceItem("Tagihan", Icons.Default.Description, Color(0xFFFFD600).copy(alpha = 0.15f), Color(0xFFFFD600)) {
+                        navController.navigate("category/PLN")
+                    }
+                    ServiceItem("E-Wallet", Icons.Default.Storefront, Color(0xFF7C4DFF).copy(alpha = 0.15f), Color(0xFF7C4DFF)) {
+                        navController.navigate("category/E-wallet")
                     }
                 }
             }
