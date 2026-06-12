@@ -1,0 +1,28 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    
+    <!-- Outer Circle Ring -->
+    <path
+        android:pathData="M50,10 A40,40 0 1,1 49.9,10"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="8"/>
+
+    <!-- Letter A -->
+    <path
+        android:pathData="M28,65 L40,35 L52,65 M32,55 L48,55"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"/>
+
+    <!-- Letter K -->
+    <path
+        android:pathData="M62,35 L62,65 M62,50 L74,35 M62,52 L74,65"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"/>
+</vector>
