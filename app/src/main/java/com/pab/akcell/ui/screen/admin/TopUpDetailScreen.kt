@@ -1,6 +1,7 @@
 package com.pab.akcell.ui.screen.admin
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -26,8 +27,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.pab.akcell.utils.formatPrice
 import java.text.SimpleDateFormat
 import java.util.*
+
+private val bgColor = Color(0xFF0F0F15)
+private val cardBg = Color(0xFF1A1A24)
+private val primaryRed = Color(0xFFE53935)
+private val textWhite = Color.White
+private val textGray = Color(0xFF9BA1A6)
+private val successGreen = Color(0xFF00BFA5)
+private val borderStrokeColor = Color(0xFF2D2D3A)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,9 +49,6 @@ fun TopUpDetailScreen(
     val topUp by viewModel.selectedTopUp.collectAsState()
     val context = LocalContext.current
     
-    val primaryColor = Color(0xFFE53935)
-    val darkBg = Color(0xFF1A1A1A)
-
     LaunchedEffect(topUpId) {
         viewModel.getTopUpById(topUpId)
     }
@@ -53,7 +60,7 @@ fun TopUpDetailScreen(
                     Text(
                         "DETAIL TOP UP", 
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Black,
                             letterSpacing = 2.sp
                         )
                     ) 
@@ -64,20 +71,20 @@ fun TopUpDetailScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = darkBg,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White
+                    containerColor = bgColor,
+                    titleContentColor = textWhite,
+                    navigationIconContentColor = textWhite
                 )
             )
         },
-        containerColor = darkBg
+        containerColor = bgColor
     ) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // Efek Ambient Light (Atas Kiri)
+            // Efek Ambient Light
             Box(
                 modifier = Modifier
                     .size(250.dp)
@@ -85,7 +92,7 @@ fun TopUpDetailScreen(
                     .offset(x = (-50).dp, y = (-50).dp)
                     .alpha(0.08f)
                     .blur(60.dp)
-                    .background(Brush.radialGradient(listOf(primaryColor, Color.Transparent)), CircleShape)
+                    .background(Brush.radialGradient(listOf(primaryRed, Color.Transparent)), CircleShape)
             )
 
             topUp?.let { data ->
@@ -96,43 +103,43 @@ fun TopUpDetailScreen(
                         .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    val statusColor = when(data.status) {
+                        "APPROVED" -> successGreen
+                        "REJECTED" -> primaryRed
+                        else -> Color(0xFFFFD600)
+                    }
+
                     // Status Badge
                     Surface(
-                        color = when(data.status) {
-                            "APPROVED" -> Color(0xFF2E7D32).copy(alpha = 0.2f)
-                            "REJECTED" -> primaryColor.copy(alpha = 0.2f)
-                            else -> Color.White.copy(alpha = 0.1f)
-                        },
+                        color = statusColor.copy(alpha = 0.15f),
                         shape = RoundedCornerShape(50),
-                        modifier = Modifier.padding(bottom = 24.dp)
+                        modifier = Modifier.padding(bottom = 24.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, statusColor.copy(alpha = 0.3f))
                     ) {
                         Text(
                             text = data.status,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                            color = when(data.status) {
-                                "APPROVED" -> Color(0xFF4CAF50)
-                                "REJECTED" -> primaryColor
-                                else -> Color.LightGray
-                            },
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                            color = statusColor,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black)
                         )
                     }
 
                     // Information Card
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(Color.White.copy(alpha = 0.05f))
-                            .padding(24.dp)
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(32.dp),
+                        color = cardBg,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, borderStrokeColor)
                     ) {
-                        DetailRow("Username", data.username)
-                        Divider(modifier = Modifier.padding(vertical = 12.dp), color = Color.White.copy(alpha = 0.05f))
-                        DetailRow("Metode", data.method)
-                        Divider(modifier = Modifier.padding(vertical = 12.dp), color = Color.White.copy(alpha = 0.05f))
-                        DetailRow("Jumlah", "Rp ${data.amount}", isAmount = true, accentColor = primaryColor)
-                        Divider(modifier = Modifier.padding(vertical = 12.dp), color = Color.White.copy(alpha = 0.05f))
-                        DetailRow("Waktu", SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date(data.date)))
+                        Column(modifier = Modifier.padding(24.dp)) {
+                            DetailRow("Pelanggan", data.username)
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp), color = borderStrokeColor)
+                            DetailRow("Metode", data.method)
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp), color = borderStrokeColor)
+                            DetailRow("Jumlah", "Rp ${formatPrice(data.amount)}", isAmount = true, accentColor = textWhite)
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp), color = borderStrokeColor)
+                            DetailRow("Waktu", SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date(data.date)))
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(32.dp))
@@ -140,9 +147,9 @@ fun TopUpDetailScreen(
                     Text(
                         "BUKTI PEMBAYARAN",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            color = Color.White.copy(alpha = 0.5f),
+                            color = textGray,
                             letterSpacing = 2.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Black
                         ),
                         modifier = Modifier.align(Alignment.Start).padding(start = 8.dp, bottom = 12.dp)
                     )
@@ -152,8 +159,9 @@ fun TopUpDetailScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 250.dp, max = 500.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(Color.White.copy(alpha = 0.03f)),
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(cardBg)
+                            .border(1.dp, borderStrokeColor, RoundedCornerShape(24.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         if (data.proof != null) {
@@ -167,7 +175,7 @@ fun TopUpDetailScreen(
                                 contentScale = ContentScale.Fit
                             )
                         } else {
-                            Text("Tidak ada bukti pembayaran", color = Color.Gray)
+                            Text("Tidak ada bukti pembayaran", color = textGray)
                         }
                     }
 
@@ -184,12 +192,12 @@ fun TopUpDetailScreen(
                                     viewModel.rejectTopUp(data)
                                     navController.popBackStack()
                                 },
-                                modifier = Modifier.weight(1f).height(54.dp),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White.copy(alpha = 0.6f)),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
+                                modifier = Modifier.weight(1f).height(56.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = primaryRed),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, primaryRed)
                             ) {
-                                Text("REJECT", fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Text("REJECT", fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                             }
                             
                             Button(
@@ -197,38 +205,38 @@ fun TopUpDetailScreen(
                                     viewModel.approveTopUp(data)
                                     navController.popBackStack()
                                 },
-                                modifier = Modifier.weight(1f).height(54.dp),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
+                                modifier = Modifier.weight(1f).height(56.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = successGreen),
                                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp)
                             ) {
-                                Text("APPROVE", fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Text("APPROVE", fontWeight = FontWeight.Black, letterSpacing = 1.sp, color = bgColor)
                             }
                         }
                     }
                     
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(32.dp))
                 }
             } ?: Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = primaryColor)
+                CircularProgressIndicator(color = primaryRed)
             }
         }
     }
 }
 
 @Composable
-fun DetailRow(label: String, value: String, isAmount: Boolean = false, accentColor: Color = Color.White) {
+private fun DetailRow(label: String, value: String, isAmount: Boolean = false, accentColor: Color = textWhite) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = Color.White.copy(alpha = 0.5f), fontSize = 14.sp)
+        Text(label, color = textGray, fontSize = 14.sp, fontWeight = FontWeight.Medium)
         Text(
             text = value,
-            color = if (isAmount) accentColor else Color.White,
-            fontWeight = if (isAmount) FontWeight.ExtraBold else FontWeight.Medium,
-            fontSize = if (isAmount) 18.sp else 16.sp
+            color = accentColor,
+            fontWeight = if (isAmount) FontWeight.Black else FontWeight.Bold,
+            fontSize = if (isAmount) 20.sp else 15.sp
         )
     }
 }

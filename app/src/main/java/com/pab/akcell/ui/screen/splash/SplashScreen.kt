@@ -295,6 +295,7 @@ fun FeatureCard(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
+
                 text = title,
                 color = Color.White,
                 fontWeight = FontWeight.Bold,

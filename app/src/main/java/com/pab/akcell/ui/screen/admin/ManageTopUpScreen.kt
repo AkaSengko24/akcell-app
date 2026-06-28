@@ -7,6 +7,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
@@ -19,8 +23,18 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.pab.akcell.data.local.database.dao.TopUpWithUser
+import com.pab.akcell.utils.formatPrice
 import java.text.SimpleDateFormat
 import java.util.*
+
+private val bgColor = Color(0xFF0F0F15)
+private val cardBg = Color(0xFF1A1A24)
+private val primaryRed = Color(0xFFE53935)
+private val textWhite = Color.White
+private val textGray = Color(0xFF9BA1A6)
+private val successGreen = Color(0xFF00BFA5)
+private val accentYellow = Color(0xFFFFD600)
+private val borderStrokeColor = Color(0xFF2D2D3A)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -33,23 +47,22 @@ fun ManageTopUpScreen(
     
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Permintaan", "Riwayat")
-    val akcellRed = Color(0xFFD32F2F)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF5F5F5))
+            .background(bgColor)
     ) {
-        // TabRow dengan tema Merah AKCELL
         TabRow(
             selectedTabIndex = selectedTab,
-            containerColor = akcellRed,
-            contentColor = Color.White,
+            containerColor = cardBg,
+            contentColor = primaryRed,
+            divider = {},
             indicator = { tabPositions ->
                 if (selectedTab < tabPositions.size) {
                     TabRowDefaults.SecondaryIndicator(
                         Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                        color = Color.White
+                        color = primaryRed
                     )
                 }
             }
@@ -61,8 +74,8 @@ fun ManageTopUpScreen(
                     text = { 
                         Text(
                             title, 
-                            fontWeight = FontWeight.Bold,
-                            color = if (selectedTab == index) Color.White else Color.White.copy(alpha = 0.7f)
+                            fontWeight = if (selectedTab == index) FontWeight.Black else FontWeight.Bold,
+                            color = if (selectedTab == index) textWhite else textGray
                         ) 
                     }
                 )
@@ -72,24 +85,34 @@ fun ManageTopUpScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         if (selectedTab == 0) {
-            PendingList(pendingTopUps, navController, akcellRed)
+            PendingList(pendingTopUps, navController)
         } else {
-            HistoryList(historyTopUps, navController, akcellRed)
+            HistoryList(historyTopUps, navController)
         }
     }
 }
 
 @Composable
-fun PendingList(list: List<TopUpWithUser>, navController: NavHostController, primaryColor: Color) {
+fun PendingList(list: List<TopUpWithUser>, navController: NavHostController) {
     if (list.isEmpty()) {
         EmptyState("Tidak ada permintaan pending")
     } else {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item {
+                Text(
+                    "MENUNGGU PERSETUJUAN",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Black,
+                    color = textGray,
+                    letterSpacing = 1.5.sp,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            }
             items(list) { topUp ->
-                AdminTopUpCard(topUp, primaryColor) {
+                AdminTopUpCard(topUp) {
                     navController.navigate("topup_detail/${topUp.id}")
                 }
             }
@@ -100,7 +123,7 @@ fun PendingList(list: List<TopUpWithUser>, navController: NavHostController, pri
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HistoryList(list: List<TopUpWithUser>, navController: NavHostController, primaryColor: Color) {
+fun HistoryList(list: List<TopUpWithUser>, navController: NavHostController) {
     if (list.isEmpty()) {
         EmptyState("Belum ada riwayat transaksi")
     } else {
@@ -110,26 +133,27 @@ fun HistoryList(list: List<TopUpWithUser>, navController: NavHostController, pri
 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             grouped.forEach { (date, items) ->
                 stickyHeader {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        color = Color(0xFFF5F5F5)
+                        color = bgColor
                     ) {
                         Text(
-                            text = date,
-                            color = Color.Gray,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)
+                            text = date.uppercase(),
+                            color = textGray,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 1.sp,
+                            modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp)
                         )
                     }
                 }
 
                 items(items) { topUp ->
-                    AdminTopUpCard(topUp, primaryColor) {
+                    AdminTopUpCard(topUp) {
                         navController.navigate("topup_detail/${topUp.id}")
                     }
                 }
@@ -140,39 +164,68 @@ fun HistoryList(list: List<TopUpWithUser>, navController: NavHostController, pri
 }
 
 @Composable
-fun AdminTopUpCard(topUp: TopUpWithUser, primaryColor: Color, onClick: () -> Unit) {
+fun AdminTopUpCard(topUp: TopUpWithUser, onClick: () -> Unit) {
+    val isPending = topUp.status == "PENDING"
+    val isRejected = topUp.status == "REJECTED"
+    val isApproved = topUp.status == "APPROVED"
+    
+    val statusColor = when {
+        isApproved -> successGreen
+        isRejected -> primaryRed
+        else -> accentYellow
+    }
+
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = cardBg),
+        shape = RoundedCornerShape(24.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .clickable { onClick() },
+        border = androidx.compose.foundation.BorderStroke(1.dp, borderStrokeColor)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(20.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        topUp.username, 
-                        color = Color.Black, 
-                        fontWeight = FontWeight.Bold, 
-                        fontSize = 16.sp
-                    )
-                    Text(topUp.method, color = Color.Gray, fontSize = 12.sp)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Surface(
+                        modifier = Modifier.size(44.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        color = statusColor.copy(alpha = 0.1f)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (isPending) Icons.Default.HourglassEmpty else Icons.Default.AccountBalanceWallet,
+                                contentDescription = null,
+                                tint = statusColor,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Column {
+                        Text(
+                            topUp.username, 
+                            color = textWhite, 
+                            fontWeight = FontWeight.Black, 
+                            fontSize = 16.sp
+                        )
+                        Text(topUp.method, color = textGray, fontSize = 12.sp)
+                    }
                 }
                 Text(
-                    "Rp ${topUp.amount}",
-                    color = if(topUp.status == "REJECTED") primaryColor else Color(0xFF2E7D32),
-                    fontWeight = FontWeight.ExtraBold,
+                    "Rp ${formatPrice(topUp.amount)}",
+                    color = textWhite,
+                    fontWeight = FontWeight.Black,
                     fontSize = 18.sp
                 )
             }
             
-            Divider(modifier = Modifier.padding(vertical = 12.dp), thickness = 0.5.dp, color = Color.LightGray)
+            Spacer(modifier = Modifier.height(16.dp))
+            HorizontalDivider(color = borderStrokeColor, thickness = 1.dp)
+            Spacer(modifier = Modifier.height(16.dp))
             
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -181,27 +234,21 @@ fun AdminTopUpCard(topUp: TopUpWithUser, primaryColor: Color, onClick: () -> Uni
             ) {
                 Text(
                     SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(topUp.date)),
-                    color = Color.Gray,
-                    fontSize = 11.sp
+                    color = textGray,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium
                 )
                 
-                // Status Badge
-                val statusColor = when(topUp.status) {
-                    "APPROVED" -> Color(0xFF2E7D32)
-                    "REJECTED" -> primaryColor
-                    else -> Color(0xFFEF6C00)
-                }
-                
                 Surface(
-                    color = statusColor.copy(alpha = 0.1f),
-                    shape = RoundedCornerShape(4.dp)
+                    color = statusColor.copy(alpha = 0.15f),
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
                         topUp.status,
                         color = statusColor,
                         fontSize = 10.sp,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        fontWeight = FontWeight.Bold
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        fontWeight = FontWeight.Black
                     )
                 }
             }
@@ -212,6 +259,10 @@ fun AdminTopUpCard(topUp: TopUpWithUser, primaryColor: Color, onClick: () -> Uni
 @Composable
 fun EmptyState(msg: String) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(msg, color = Color.Gray)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.Default.History, null, modifier = Modifier.size(60.dp), tint = cardBg)
+            Spacer(Modifier.height(16.dp))
+            Text(msg, color = textGray, fontWeight = FontWeight.Medium)
+        }
     }
 }

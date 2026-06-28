@@ -4,23 +4,40 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBackIosNew
+import androidx.compose.material.icons.filled.ArrowForwardIos
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.pab.akcell.data.local.entity.TransactionEntity
+import com.pab.akcell.utils.formatPrice
 import java.text.SimpleDateFormat
 import java.util.*
+
+private val bgColor = Color(0xFF0F0F15)
+private val cardBg = Color(0xFF1A1A24)
+private val primaryRed = Color(0xFFE53935)
+private val textWhite = Color.White
+private val textGray = Color(0xFF9BA1A6)
+private val successGreen = Color(0xFF00BFA5)
+private val borderStrokeColor = Color(0xFF2D2D3A)
 
 @Composable
 fun SalesReportScreen(
@@ -35,96 +52,117 @@ fun SalesReportScreen(
     val topUpRevenue by viewModel.monthlyTopUpRevenue.collectAsState()
     val totalRevenue by viewModel.monthlyTotalRevenue.collectAsState()
 
-    val akcellRed = Color(0xFFD32F2F)
     val monthName = SimpleDateFormat("MMMM yyyy", Locale("id", "ID")).format(selectedMonth.time)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF5F5F5))
+            .background(bgColor)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "Laporan Penjualan",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Black
-                )
-            }
+            Text(
+                "LAPORAN PENJUALAN",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Black,
+                color = textGray,
+                letterSpacing = 1.5.sp
+            )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            // Pemilih Bulan
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = { viewModel.changeMonth(-1) }) {
-                    Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "Bulan Sebelumnya")
-                }
-                Text(
-                    text = monthName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-                IconButton(onClick = { viewModel.changeMonth(1) }) {
-                    Icon(Icons.Default.KeyboardArrowRight, contentDescription = "Bulan Berikutnya")
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Card Ringkasan Pendapatan Terpisah
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                shape = RoundedCornerShape(12.dp),
+            // Pemilih Bulan Fintech Style
+            Surface(
+                color = cardBg,
+                shape = RoundedCornerShape(20.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, borderStrokeColor),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text("Total Pendapatan Bulan Ini", color = Color.Gray, fontSize = 14.sp)
+                Row(
+                    modifier = Modifier.padding(8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { viewModel.changeMonth(-1) }) {
+                        Icon(Icons.Default.ArrowBackIosNew, "Prev", tint = textWhite, modifier = Modifier.size(18.dp))
+                    }
                     Text(
-                        "Rp $totalRevenue",
+                        text = monthName.uppercase(),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Black,
+                        color = textWhite,
+                        letterSpacing = 1.sp
+                    )
+                    IconButton(onClick = { viewModel.changeMonth(1) }) {
+                        Icon(Icons.Default.ArrowForwardIos, "Next", tint = textWhite, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Card Ringkasan Pendapatan - Fintech Gradient Style
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(32.dp),
+                color = cardBg,
+                border = androidx.compose.foundation.BorderStroke(1.dp, borderStrokeColor)
+            ) {
+                Column(modifier = Modifier.padding(24.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            modifier = Modifier.size(40.dp),
+                            shape = CircleShape,
+                            color = successGreen.copy(alpha = 0.1f)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.TrendingUp, null, tint = successGreen, modifier = Modifier.size(20.dp))
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Text("Total Pendapatan", color = textGray, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    }
+                    
+                    Spacer(Modifier.height(12.dp))
+                    
+                    Text(
+                        "Rp ${formatPrice(totalRevenue)}",
                         style = MaterialTheme.typography.headlineMedium,
-                        color = Color(0xFF2E7D32),
-                        fontWeight = FontWeight.ExtraBold
+                        color = textWhite,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 32.sp
                     )
                     
-                    Divider(modifier = Modifier.padding(vertical = 12.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
+                    HorizontalDivider(color = borderStrokeColor, thickness = 1.dp)
+                    Spacer(modifier = Modifier.height(20.dp))
                     
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column {
-                            Text("Transaksi Produk", color = Color.Gray, fontSize = 12.sp)
-                            Text("Rp $salesRevenue", fontWeight = FontWeight.Bold, color = Color.Black)
+                            Text("Produk", color = textGray, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("Rp ${formatPrice(salesRevenue)}", fontWeight = FontWeight.Black, color = textWhite, fontSize = 16.sp)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text("Top Up Saldo", color = Color.Gray, fontSize = 12.sp)
-                            Text("Rp $topUpRevenue", fontWeight = FontWeight.Bold, color = akcellRed)
+                            Text("Top Up", color = textGray, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("Rp ${formatPrice(topUpRevenue)}", fontWeight = FontWeight.Black, color = primaryRed, fontSize = 16.sp)
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
             Text(
-                "Rincian Transaksi ($monthName)", 
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = Color.Black
+                "RINCIAN AKTIVITAS", 
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Black,
+                color = textGray,
+                letterSpacing = 1.5.sp
             )
             
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 // Tampilkan Transaksi Produk
@@ -148,36 +186,62 @@ fun SalesReportScreen(
                         isTopUp = true
                     )
                 }
+                item { Spacer(Modifier.height(20.dp)) }
             }
         }
     }
 }
 
 @Composable
-fun ReportItemCard(title: String, subtitle: String, date: Long, amount: Int, isTopUp: Boolean) {
+private fun ReportItemCard(title: String, subtitle: String, date: Long, amount: Int, isTopUp: Boolean) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
+        colors = CardDefaults.cardColors(containerColor = cardBg),
+        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier.fillMaxWidth(),
+        border = androidx.compose.foundation.BorderStroke(1.dp, borderStrokeColor)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.Bold, color = Color.Black)
-                Text(
-                    "$subtitle • ${SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault()).format(Date(date))}", 
-                    color = Color.Gray, 
-                    style = MaterialTheme.typography.bodySmall
-                )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                Surface(
+                    modifier = Modifier.size(44.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    color = (if (isTopUp) primaryRed else successGreen).copy(alpha = 0.1f)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (isTopUp) Icons.Default.BarChart else Icons.Default.ReceiptLong,
+                            null,
+                            tint = if (isTopUp) primaryRed else successGreen,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.width(16.dp))
+                Column {
+                    Text(
+                        title, 
+                        fontWeight = FontWeight.Black, 
+                        color = textWhite, 
+                        fontSize = 15.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault()).format(Date(date)), 
+                        color = textGray, 
+                        fontSize = 11.sp
+                    )
+                }
             }
             Text(
-                "Rp $amount", 
-                color = if (isTopUp) Color(0xFFD32F2F) else Color(0xFF2E7D32),
-                fontWeight = FontWeight.Bold
+                "Rp ${formatPrice(amount)}", 
+                color = textWhite,
+                fontWeight = FontWeight.Black,
+                fontSize = 16.sp
             )
         }
     }

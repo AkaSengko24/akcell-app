@@ -50,19 +50,20 @@ class KasirViewModel(application: Application) : AndroidViewModel(application) {
     fun updateStatus(transactionId: Int, newStatus: String) {
         viewModelScope.launch {
             val transaction = transactionDao.getById(transactionId) ?: return@launch
+            val currentTime = System.currentTimeMillis()
             
             if (newStatus == "REFUND" && transaction.status != "REFUND") {
                 if (transaction.paymentMethod == "Saldo") {
                     userDao.topUp(transaction.userId, transaction.price)
                 }
-                transactionDao.update(transaction.copy(status = "REFUND"))
+                transactionDao.update(transaction.copy(status = "REFUND", date = currentTime))
                 notificationHelper.sendNotification(
                     "Transaksi Gagal/Batal",
                     "Pesanan ${transaction.productName} untuk ${transaction.phone} telah dibatalkan.",
                     notificationId = transactionId
                 )
             } else if (newStatus == "SUCCESS" && transaction.status != "SUCCESS") {
-                transactionDao.update(transaction.copy(status = "SUCCESS"))
+                transactionDao.update(transaction.copy(status = "SUCCESS", date = currentTime))
                 // Menggunakan ID yang sama agar notifikasi "Diproses" langsung berubah jadi "SUKSES"
                 notificationHelper.sendNotification(
                     "Transaksi SUKSES!",

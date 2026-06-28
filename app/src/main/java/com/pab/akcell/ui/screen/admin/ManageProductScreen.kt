@@ -19,6 +19,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pab.akcell.data.local.entity.ProductEntity
+import com.pab.akcell.utils.formatPrice
+
+private val bgColor = Color(0xFF0F0F15)
+private val cardBg = Color(0xFF1A1A24)
+private val primaryRed = Color(0xFFE53935)
+private val textWhite = Color.White
+private val textGray = Color(0xFF9BA1A6)
+private val borderStrokeColor = Color(0xFF2D2D3A)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,7 +38,6 @@ fun ManageProductScreen(
     var category by remember { mutableStateOf("Pulsa") }
     var provider by remember { mutableStateOf("") }
     
-    val akcellRed = Color(0xFFD32F2F)
     val categories = listOf("Pulsa", "Data", "PLN", "E-wallet")
     val providersMap = mapOf(
         "Pulsa" to listOf("Telkomsel", "Indosat", "XL", "Axis", "Three", "Smartfren"),
@@ -47,44 +54,61 @@ fun ManageProductScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF5F5F5))
+            .background(bgColor)
             .padding(16.dp)
     ) {
         Text(
-            "Tambah Produk Baru",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = Color.Black
+            "TAMBAH PRODUK",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Black,
+            color = textGray,
+            letterSpacing = 1.5.sp
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            shape = RoundedCornerShape(12.dp)
+            colors = CardDefaults.cardColors(containerColor = cardBg),
+            shape = RoundedCornerShape(24.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, borderStrokeColor)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(20.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Nama Produk") },
+                    placeholder = { Text("Nama Produk", color = textGray.copy(alpha = 0.4f)) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = primaryRed,
+                        unfocusedBorderColor = borderStrokeColor,
+                        focusedContainerColor = bgColor,
+                        unfocusedContainerColor = bgColor,
+                        focusedTextColor = textWhite,
+                        unfocusedTextColor = textWhite
+                    )
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 OutlinedTextField(
                     value = price,
                     onValueChange = { price = it },
-                    label = { Text("Harga") },
+                    placeholder = { Text("Harga", color = textGray.copy(alpha = 0.4f)) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    prefix = { Text("Rp ") }
+                    shape = RoundedCornerShape(16.dp),
+                    prefix = { Text("Rp ", color = textWhite) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = primaryRed,
+                        unfocusedBorderColor = borderStrokeColor,
+                        focusedContainerColor = bgColor,
+                        unfocusedContainerColor = bgColor,
+                        focusedTextColor = textWhite,
+                        unfocusedTextColor = textWhite
+                    )
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Row(modifier = Modifier.fillMaxWidth()) {
                     ExposedDropdownMenuBox(
@@ -96,18 +120,25 @@ fun ManageProductScreen(
                             value = category,
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text("Kategori") },
+                            label = { Text("Kategori", color = textGray) },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedCat) },
                             modifier = Modifier.menuAnchor().fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(16.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = primaryRed,
+                                unfocusedBorderColor = borderStrokeColor,
+                                focusedTextColor = textWhite,
+                                unfocusedTextColor = textWhite
+                            )
                         )
                         ExposedDropdownMenu(
                             expanded = expandedCat,
-                            onDismissRequest = { expandedCat = false }
+                            onDismissRequest = { expandedCat = false },
+                            modifier = Modifier.background(cardBg)
                         ) {
                             categories.forEach { selectionOption ->
                                 DropdownMenuItem(
-                                    text = { Text(selectionOption) },
+                                    text = { Text(selectionOption, color = textWhite) },
                                     onClick = {
                                         category = selectionOption
                                         provider = providersMap[category]?.firstOrNull() ?: ""
@@ -129,18 +160,25 @@ fun ManageProductScreen(
                             value = provider,
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text("Provider") },
+                            label = { Text("Provider", color = textGray) },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedProv) },
                             modifier = Modifier.menuAnchor().fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(16.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = primaryRed,
+                                unfocusedBorderColor = borderStrokeColor,
+                                focusedTextColor = textWhite,
+                                unfocusedTextColor = textWhite
+                            )
                         )
                         ExposedDropdownMenu(
                             expanded = expandedProv,
-                            onDismissRequest = { expandedProv = false }
+                            onDismissRequest = { expandedProv = false },
+                            modifier = Modifier.background(cardBg)
                         ) {
                             providersMap[category]?.forEach { provOption ->
                                 DropdownMenuItem(
-                                    text = { Text(provOption) },
+                                    text = { Text(provOption, color = textWhite) },
                                     onClick = {
                                         provider = provOption
                                         expandedProv = false
@@ -151,7 +189,7 @@ fun ManageProductScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
                 Button(
                     onClick = {
@@ -161,9 +199,9 @@ fun ManageProductScreen(
                             price = ""
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = akcellRed),
-                    shape = RoundedCornerShape(12.dp)
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = primaryRed),
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
@@ -172,51 +210,72 @@ fun ManageProductScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(32.dp))
 
         Text(
-            "Daftar Produk (${products.size})",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
+            "DAFTAR PRODUK (${products.size})",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Black,
+            color = textGray,
+            letterSpacing = 1.5.sp
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         LazyColumn(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(products) { product ->
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                    shape = RoundedCornerShape(12.dp)
+                    colors = CardDefaults.cardColors(containerColor = cardBg),
+                    shape = RoundedCornerShape(20.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, borderStrokeColor)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
+                            .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(product.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text("Rp ${product.price}", color = akcellRed, fontWeight = FontWeight.ExtraBold)
-                            Row(modifier = Modifier.padding(top = 4.dp)) {
-                                Badge(containerColor = Color(0xFFE3F2FD), contentColor = Color(0xFF1976D2)) {
-                                    Text(product.category, modifier = Modifier.padding(2.dp))
+                            Text(product.name, fontWeight = FontWeight.Black, fontSize = 16.sp, color = textWhite)
+                            Text("Rp ${formatPrice(product.price)}", color = primaryRed, fontWeight = FontWeight.ExtraBold)
+                            Row(modifier = Modifier.padding(top = 8.dp)) {
+                                Surface(
+                                    color = Color(0xFF1E1E2A),
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, borderStrokeColor)
+                                ) {
+                                    Text(
+                                        product.category,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        fontSize = 10.sp,
+                                        color = textGray,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Badge(containerColor = Color(0xFFF5F5F5), contentColor = Color.DarkGray) {
-                                    Text(product.provider, modifier = Modifier.padding(2.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Surface(
+                                    color = primaryRed.copy(alpha = 0.1f),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text(
+                                        product.provider,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        fontSize = 10.sp,
+                                        color = primaryRed,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
                             }
                         }
 
                         IconButton(onClick = { editProduct = product }) {
-                            Icon(Icons.Default.Edit, contentDescription = "Edit", tint = Color.Gray)
+                            Icon(Icons.Default.Edit, contentDescription = "Edit", tint = textGray)
                         }
                         IconButton(onClick = { viewModel.deleteProduct(product.id) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = akcellRed)
+                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = primaryRed)
                         }
                     }
                 }
@@ -233,8 +292,7 @@ fun ManageProductScreen(
                 editProduct = null
             },
             categories = categories,
-            providersMap = providersMap,
-            akcellRed = akcellRed
+            providersMap = providersMap
         )
     }
 }
@@ -246,8 +304,7 @@ fun EditProductDialog(
     onDismiss: () -> Unit,
     onConfirm: (Int, String, Int, String, String) -> Unit,
     categories: List<String>,
-    providersMap: Map<String, List<String>>,
-    akcellRed: Color
+    providersMap: Map<String, List<String>>
 ) {
     var editName by remember { mutableStateOf(product.name) }
     var editPrice by remember { mutableStateOf(product.price.toString()) }
@@ -258,26 +315,38 @@ fun EditProductDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit Produk", fontWeight = FontWeight.Bold) },
+        title = { Text("Edit Produk", fontWeight = FontWeight.Black, color = textWhite) },
         text = {
             Column {
                 OutlinedTextField(
                     value = editName,
                     onValueChange = { editName = it },
-                    label = { Text("Nama Produk") },
+                    label = { Text("Nama Produk", color = textGray) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = primaryRed,
+                        unfocusedBorderColor = borderStrokeColor,
+                        focusedTextColor = textWhite,
+                        unfocusedTextColor = textWhite
+                    )
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
                     value = editPrice,
                     onValueChange = { editPrice = it },
-                    label = { Text("Harga") },
+                    label = { Text("Harga", color = textGray) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    prefix = { Text("Rp ") }
+                    prefix = { Text("Rp ", color = textWhite) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = primaryRed,
+                        unfocusedBorderColor = borderStrokeColor,
+                        focusedTextColor = textWhite,
+                        unfocusedTextColor = textWhite
+                    )
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 
                 ExposedDropdownMenuBox(
                     expanded = editExpCat,
@@ -287,15 +356,25 @@ fun EditProductDialog(
                         value = editCategory,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Kategori") },
+                        label = { Text("Kategori", color = textGray) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = editExpCat) },
                         modifier = Modifier.menuAnchor().fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = primaryRed,
+                            unfocusedBorderColor = borderStrokeColor,
+                            focusedTextColor = textWhite,
+                            unfocusedTextColor = textWhite
+                        )
                     )
-                    ExposedDropdownMenu(expanded = editExpCat, onDismissRequest = { editExpCat = false }) {
+                    ExposedDropdownMenu(
+                        expanded = editExpCat, 
+                        onDismissRequest = { editExpCat = false },
+                        modifier = Modifier.background(cardBg)
+                    ) {
                         categories.forEach { cat ->
                             DropdownMenuItem(
-                                text = { Text(cat) },
+                                text = { Text(cat, color = textWhite) },
                                 onClick = {
                                     editCategory = cat
                                     editProvider = providersMap[editCategory]?.firstOrNull() ?: ""
@@ -305,7 +384,7 @@ fun EditProductDialog(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 ExposedDropdownMenuBox(
                     expanded = editExpProv,
                     onExpandedChange = { editExpProv = !editExpProv }
@@ -314,15 +393,25 @@ fun EditProductDialog(
                         value = editProvider,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Provider") },
+                        label = { Text("Provider", color = textGray) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = editExpProv) },
                         modifier = Modifier.menuAnchor().fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = primaryRed,
+                            unfocusedBorderColor = borderStrokeColor,
+                            focusedTextColor = textWhite,
+                            unfocusedTextColor = textWhite
+                        )
                     )
-                    ExposedDropdownMenu(expanded = editExpProv, onDismissRequest = { editExpProv = false }) {
+                    ExposedDropdownMenu(
+                        expanded = editExpProv, 
+                        onDismissRequest = { editExpProv = false },
+                        modifier = Modifier.background(cardBg)
+                    ) {
                         providersMap[editCategory]?.forEach { prov ->
                             DropdownMenuItem(
-                                text = { Text(prov) },
+                                text = { Text(prov, color = textWhite) },
                                 onClick = {
                                     editProvider = prov
                                     editExpProv = false
@@ -336,15 +425,18 @@ fun EditProductDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirm(product.id, editName, editPrice.toIntOrNull() ?: 0, editCategory, editProvider) },
-                colors = ButtonDefaults.buttonColors(containerColor = akcellRed)
+                colors = ButtonDefaults.buttonColors(containerColor = primaryRed),
+                shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Simpan")
+                Text("Simpan", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Batal")
+                Text("Batal", color = textGray)
             }
-        }
+        },
+        containerColor = cardBg,
+        shape = RoundedCornerShape(28.dp)
     )
 }

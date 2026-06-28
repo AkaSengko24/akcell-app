@@ -19,14 +19,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -36,8 +39,21 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.*
 import com.pab.akcell.data.local.database.dao.TransactionWithUser
 import com.pab.akcell.data.local.entity.ProductEntity
+import com.pab.akcell.utils.formatPrice
 import java.text.SimpleDateFormat
 import java.util.*
+
+// Fintech Colors Consistency with CustomerScreen
+private val bgColor = Color(0xFF0F0F15)
+private val cardBg = Color(0xFF1A1A24)
+private val primaryRed = Color(0xFFE53935)
+private val darkRed = Color(0xFFB71C1C)
+private val textWhite = Color.White
+private val textGray = Color(0xFF9BA1A6)
+private val accentYellow = Color(0xFFFFD600)
+private val successGreen = Color(0xFF00BFA5)
+private val refundBlue = Color(0xFF42A5F5)
+private val borderStrokeColor = Color(0xFF2D2D3A)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,15 +64,14 @@ fun KasirScreen(
     val nestedNavController = rememberNavController()
     val navBackStackEntry by nestedNavController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
-    val akcellRed = Color(0xFFD32F2F)
-    val akcellDark = Color(0xFFB71C1C)
+    var showLogoutDialog by remember { mutableStateOf(false) }
 
     Scaffold(
-        containerColor = Color(0xFFF8F9FA),
+        containerColor = bgColor,
         bottomBar = {
             if (currentRoute != null && !currentRoute.startsWith("detail")) {
                 NavigationBar(
-                    containerColor = Color.White,
+                    containerColor = cardBg,
                     tonalElevation = 0.dp,
                     modifier = Modifier.shadow(24.dp)
                 ) {
@@ -66,9 +81,11 @@ fun KasirScreen(
                         label = { Text("Antrean", fontWeight = FontWeight.Bold) },
                         icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = akcellRed,
-                            selectedTextColor = akcellRed,
-                            indicatorColor = akcellRed.copy(alpha = 0.1f)
+                            selectedIconColor = primaryRed,
+                            selectedTextColor = primaryRed,
+                            unselectedIconColor = textGray,
+                            unselectedTextColor = textGray,
+                            indicatorColor = primaryRed.copy(alpha = 0.1f)
                         )
                     )
                     NavigationBarItem(
@@ -77,9 +94,11 @@ fun KasirScreen(
                         label = { Text("POS", fontWeight = FontWeight.Bold) },
                         icon = { Icon(Icons.Default.AddCircle, contentDescription = null) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = akcellRed,
-                            selectedTextColor = akcellRed,
-                            indicatorColor = akcellRed.copy(alpha = 0.1f)
+                            selectedIconColor = primaryRed,
+                            selectedTextColor = primaryRed,
+                            unselectedIconColor = textGray,
+                            unselectedTextColor = textGray,
+                            indicatorColor = primaryRed.copy(alpha = 0.1f)
                         )
                     )
                     NavigationBarItem(
@@ -88,9 +107,11 @@ fun KasirScreen(
                         label = { Text("Laporan", fontWeight = FontWeight.Bold) },
                         icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = akcellRed,
-                            selectedTextColor = akcellRed,
-                            indicatorColor = akcellRed.copy(alpha = 0.1f)
+                            selectedIconColor = primaryRed,
+                            selectedTextColor = primaryRed,
+                            unselectedIconColor = textGray,
+                            unselectedTextColor = textGray,
+                            indicatorColor = primaryRed.copy(alpha = 0.1f)
                         )
                     )
                 }
@@ -102,32 +123,30 @@ fun KasirScreen(
                     Column {
                         Text(
                             text = if (currentRoute?.startsWith("detail") == true) "Detail Transaksi" else "AKCELL POS",
-                            color = Color.White,
+                            color = textWhite,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Black
                         )
                         if (currentRoute?.startsWith("detail") != true) {
-                            Text("Panel Kasir Profesional", color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall)
+                            Text("Panel Kasir Profesional", color = textGray, style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = akcellRed,
-                    scrolledContainerColor = akcellDark
+                    containerColor = bgColor,
+                    scrolledContainerColor = cardBg
                 ),
                 navigationIcon = {
                     if (currentRoute?.startsWith("detail") == true) {
                         IconButton(onClick = { nestedNavController.popBackStack() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textWhite)
                         }
                     }
                 },
                 actions = {
                     if (currentRoute?.startsWith("detail") != true) {
-                        IconButton(onClick = {
-                            rootNavController.navigate("login") { popUpTo(0) { inclusive = true } }
-                        }) {
-                            Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Logout", tint = Color.White)
+                        IconButton(onClick = { showLogoutDialog = true }) {
+                            Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Logout", tint = textWhite)
                         }
                     }
                 }
@@ -136,81 +155,113 @@ fun KasirScreen(
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             NavHost(navController = nestedNavController, startDestination = "antrean") {
-                composable("antrean") { AntreanTab(viewModel, akcellRed) }
-                composable("manual") { ManualTab(viewModel, akcellRed) }
+                composable("antrean") { AntreanTab(viewModel) }
+                composable("manual") { ManualTab(viewModel) }
                 composable("riwayat") {
-                    RiwayatKasirTab(viewModel, akcellRed) { transaction ->
+                    RiwayatKasirTab(viewModel) { transaction ->
                         nestedNavController.navigate("detail/${transaction.id}")
                     }
                 }
                 composable("detail/{id}") { backStackEntry ->
                     val id = backStackEntry.arguments?.getString("id")?.toIntOrNull()
-                    TransactionDetailScreen(id, viewModel, akcellRed)
+                    TransactionDetailScreen(id, viewModel)
                 }
             }
         }
     }
+
+    if (showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogoutDialog = false },
+            title = { Text("Konfirmasi Logout", fontWeight = FontWeight.Black, color = textWhite) },
+            text = { Text("Apakah Anda yakin ingin keluar dari panel kasir?", color = textGray) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showLogoutDialog = false
+                        rootNavController.navigate("login") { popUpTo(0) { inclusive = true } }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = primaryRed),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Keluar", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutDialog = false }) {
+                    Text("Batal", color = textGray, fontWeight = FontWeight.Bold)
+                }
+            },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = cardBg,
+            textContentColor = textGray,
+            titleContentColor = textWhite
+        )
+    }
 }
 
 @Composable
-fun AntreanTab(viewModel: KasirViewModel, akcellRed: Color) {
+fun AntreanTab(viewModel: KasirViewModel) {
     val transactions by viewModel.transactions.collectAsState(initial = emptyList())
     val pending = transactions.filter { it.status == "PENDING" }
+    
+    var transactionToComplete by remember { mutableStateOf<TransactionWithUser?>(null) }
+    var transactionToCancel by remember { mutableStateOf<TransactionWithUser?>(null) }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Pesanan Masuk", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
-        Text("Kelola antrean dari aplikasi pelanggan", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+        Text("Pesanan Masuk", color = textWhite, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
+        Text("Kelola antrean dari aplikasi pelanggan", color = textGray, style = MaterialTheme.typography.bodySmall)
 
         Spacer(modifier = Modifier.height(20.dp))
 
         if (pending.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().weight(1f), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(80.dp), tint = Color.LightGray)
+                    Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(80.dp), tint = cardBg)
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("Antrean kosong saat ini", color = Color.Gray, fontWeight = FontWeight.Medium)
+                    Text("Antrean kosong saat ini", color = textGray, fontWeight = FontWeight.Medium)
                 }
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.weight(1f)) {
                 items(pending) { transaction ->
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                        colors = CardDefaults.cardColors(containerColor = cardBg),
                         shape = RoundedCornerShape(24.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, borderStrokeColor)
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Surface(color = akcellRed.copy(alpha = 0.1f), shape = RoundedCornerShape(8.dp)) {
+                                    Surface(color = primaryRed.copy(alpha = 0.15f), shape = RoundedCornerShape(8.dp)) {
                                         Text(
                                             text = transaction.username ?: "Pelanggan",
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = akcellRed,
+                                            color = primaryRed,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    Text(transaction.productName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+                                    Text(transaction.productName, color = textWhite, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
                                 }
-                                Text("Rp ${transaction.price}", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                                Text("Rp ${formatPrice(transaction.price)}", color = textWhite, fontWeight = FontWeight.Black, fontSize = 20.sp)
                             }
 
                             Spacer(modifier = Modifier.height(12.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color.Gray)
+                                Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(16.dp), tint = textGray)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(transaction.phone, color = Color.DarkGray, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                Text(transaction.phone, color = textGray, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             }
 
                             Spacer(modifier = Modifier.height(20.dp))
                             Row(modifier = Modifier.fillMaxWidth()) {
                                 Button(
-                                    onClick = { viewModel.updateStatus(transaction.id, "SUCCESS") },
+                                    onClick = { transactionToComplete = transaction },
                                     modifier = Modifier.weight(1.2f).height(50.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+                                    colors = ButtonDefaults.buttonColors(containerColor = successGreen),
                                     shape = RoundedCornerShape(14.dp)
                                 ) {
                                     Icon(Icons.Default.Check, contentDescription = null)
@@ -219,11 +270,11 @@ fun AntreanTab(viewModel: KasirViewModel, akcellRed: Color) {
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
                                 OutlinedButton(
-                                    onClick = { viewModel.updateStatus(transaction.id, "REFUND") },
+                                    onClick = { transactionToCancel = transaction },
                                     modifier = Modifier.weight(1f).height(50.dp),
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = akcellRed),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = primaryRed),
                                     shape = RoundedCornerShape(14.dp),
-                                    border = androidx.compose.foundation.BorderStroke(1.5.dp, akcellRed)
+                                    border = androidx.compose.foundation.BorderStroke(1.5.dp, primaryRed)
                                 ) { Text("Batalkan", fontWeight = FontWeight.Bold) }
                             }
                         }
@@ -232,10 +283,68 @@ fun AntreanTab(viewModel: KasirViewModel, akcellRed: Color) {
             }
         }
     }
+
+    if (transactionToComplete != null) {
+        AlertDialog(
+            onDismissRequest = { transactionToComplete = null },
+            title = { Text("Konfirmasi Selesai", fontWeight = FontWeight.Black, color = textWhite) },
+            text = { Text("Selesaikan transaksi ${transactionToComplete?.productName} untuk nomor ${transactionToComplete?.phone}?", color = textGray) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.updateStatus(transactionToComplete!!.id, "SUCCESS")
+                        transactionToComplete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = successGreen),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Selesaikan", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { transactionToComplete = null }) {
+                    Text("Batal", color = textGray, fontWeight = FontWeight.Bold)
+                }
+            },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = cardBg,
+            textContentColor = textGray,
+            titleContentColor = textWhite
+        )
+    }
+
+    if (transactionToCancel != null) {
+        AlertDialog(
+            onDismissRequest = { transactionToCancel = null },
+            title = { Text("Konfirmasi Pembatalan", fontWeight = FontWeight.Black, color = textWhite) },
+            text = { Text("Apakah Anda yakin ingin membatalkan transaksi ${transactionToCancel?.productName} ini? Dana akan dikembalikan ke saldo pelanggan.", color = textGray) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.updateStatus(transactionToCancel!!.id, "REFUND")
+                        transactionToCancel = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = primaryRed),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Batalkan Pesanan", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { transactionToCancel = null }) {
+                    Text("Kembali", color = textGray, fontWeight = FontWeight.Bold)
+                }
+            },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = cardBg,
+            textContentColor = textGray,
+            titleContentColor = textWhite
+        )
+    }
 }
 
 @Composable
-fun ManualTab(viewModel: KasirViewModel, akcellRed: Color) {
+fun ManualTab(viewModel: KasirViewModel) {
     var phone by remember { mutableStateOf("") }
     var selectedProduct by remember { mutableStateOf<ProductEntity?>(null) }
     var selectedCategory by remember { mutableStateOf("Pulsa") }
@@ -275,33 +384,35 @@ fun ManualTab(viewModel: KasirViewModel, akcellRed: Color) {
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                colors = CardDefaults.cardColors(containerColor = cardBg),
                 shape = RoundedCornerShape(28.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                border = androidx.compose.foundation.BorderStroke(1.dp, borderStrokeColor)
             ) {
                 Column(modifier = Modifier.padding(24.dp)) {
-                    Text("Tujuan Transaksi", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = Color.Gray)
+                    Text("Tujuan Transaksi", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = textGray)
                     Spacer(modifier = Modifier.height(16.dp))
                     OutlinedTextField(
                         value = phone,
                         onValueChange = { if(it.length <= 14) phone = it },
-                        placeholder = { Text("Masukkan nomor HP pelanggan", color = Color.LightGray) },
+                        placeholder = { Text("Masukkan nomor HP pelanggan", color = textGray.copy(alpha = 0.5f)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = akcellRed,
-                            unfocusedBorderColor = Color(0xFFF1F1F1),
-                            focusedContainerColor = Color(0xFFFAFAFA),
-                            unfocusedContainerColor = Color(0xFFFAFAFA)
+                            focusedBorderColor = primaryRed,
+                            unfocusedBorderColor = borderStrokeColor,
+                            focusedContainerColor = bgColor,
+                            unfocusedContainerColor = bgColor,
+                            focusedTextColor = textWhite,
+                            unfocusedTextColor = textWhite
                         ),
-                        leadingIcon = { Icon(Icons.Default.Info, contentDescription = null, tint = akcellRed) },
+                        leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, tint = primaryRed) },
                         textStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     )
                     if (phone.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(10.dp))
                         Surface(
-                            color = if(operatorName.contains("❌")) akcellRed.copy(alpha = 0.1f) else Color(0xFFE3F2FD),
+                            color = if(operatorName.contains("❌")) primaryRed.copy(alpha = 0.1f) else refundBlue.copy(alpha = 0.1f),
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -309,14 +420,14 @@ fun ManualTab(viewModel: KasirViewModel, akcellRed: Color) {
                                     imageVector = if(operatorName.contains("❌")) Icons.Default.Warning else Icons.Default.Info,
                                     contentDescription = null,
                                     modifier = Modifier.size(14.dp),
-                                    tint = if(operatorName.contains("❌")) akcellRed else Color(0xFF1565C0)
+                                    tint = if(operatorName.contains("❌")) primaryRed else refundBlue
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = "Operator: $operatorName",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = if(operatorName.contains("❌")) akcellRed else Color(0xFF1565C0)
+                                    color = if(operatorName.contains("❌")) primaryRed else refundBlue
                                 )
                             }
                         }
@@ -326,22 +437,22 @@ fun ManualTab(viewModel: KasirViewModel, akcellRed: Color) {
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            Text("Pilih Kategori", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+            Text("Pilih Kategori", color = textWhite, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
             Spacer(modifier = Modifier.height(16.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                PremiumKasirServiceItem("Pulsa", "📱", selectedCategory == "Pulsa") {
+                PremiumKasirServiceItem("Pulsa", Icons.Default.Call, selectedCategory == "Pulsa", Color(0xFFFF5252)) {
                     selectedCategory = "Pulsa"; selectedProvider = "Semua"; selectedProduct = null
                 }
-                PremiumKasirServiceItem("Data", "🌐", selectedCategory == "Data") {
+                PremiumKasirServiceItem("Data", Icons.Default.Wifi, selectedCategory == "Data", Color(0xFF00BFA5)) {
                     selectedCategory = "Data"; selectedProvider = "Semua"; selectedProduct = null
                 }
-                PremiumKasirServiceItem("PLN", "⚡", selectedCategory == "PLN") {
+                PremiumKasirServiceItem("PLN", Icons.Default.Bolt, selectedCategory == "PLN", Color(0xFFFFD600)) {
                     selectedCategory = "PLN"; selectedProvider = "Semua"; selectedProduct = null
                 }
-                PremiumKasirServiceItem("E-Wallet", "💳", selectedCategory == "E-wallet") {
+                PremiumKasirServiceItem("E-Wallet", Icons.Default.AccountBalanceWallet, selectedCategory == "E-wallet", Color(0xFF7C4DFF)) {
                     selectedCategory = "E-wallet"; selectedProvider = "Semua"; selectedProduct = null
                 }
             }
@@ -353,13 +464,13 @@ fun ManualTab(viewModel: KasirViewModel, akcellRed: Color) {
                         val isSelected = selectedProvider == provider
                         Surface(
                             onClick = { selectedProvider = provider; selectedProduct = null },
-                            color = if (isSelected) akcellRed else Color.White,
+                            color = if (isSelected) primaryRed else cardBg,
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.height(40.dp).shadow(if(isSelected) 4.dp else 0.dp, RoundedCornerShape(12.dp)),
-                            border = if (!isSelected) androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEEEEEE)) else null
+                            modifier = Modifier.height(40.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, if(isSelected) primaryRed else borderStrokeColor)
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 20.dp)) {
-                                Text(provider, color = if (isSelected) Color.White else Color.Black, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text(provider, color = if (isSelected) textWhite else textGray, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                             }
                         }
                     }
@@ -368,20 +479,20 @@ fun ManualTab(viewModel: KasirViewModel, akcellRed: Color) {
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text("Pilih Produk", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Color.Gray)
+            Text("Pilih Produk", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = textGray)
             Spacer(modifier = Modifier.height(12.dp))
 
-            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 80.dp)) {
+            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 100.dp)) {
                 items(filteredProducts) { product ->
                     val isSelected = selectedProduct == product
                     Card(
                         onClick = { selectedProduct = product },
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = if (isSelected) akcellRed.copy(alpha = 0.05f) else Color.White
+                            containerColor = if (isSelected) primaryRed.copy(alpha = 0.1f) else cardBg
                         ),
-                        border = if (isSelected) androidx.compose.foundation.BorderStroke(2.dp, akcellRed) else null,
-                        modifier = Modifier.fillMaxWidth().shadow(if(isSelected) 8.dp else 0.dp, RoundedCornerShape(20.dp))
+                        border = androidx.compose.foundation.BorderStroke(if (isSelected) 2.dp else 1.dp, if(isSelected) primaryRed else borderStrokeColor),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             modifier = Modifier.padding(20.dp),
@@ -389,10 +500,10 @@ fun ManualTab(viewModel: KasirViewModel, akcellRed: Color) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(product.name, fontWeight = FontWeight.Black, fontSize = 16.sp, color = if(isSelected) akcellRed else Color.Black)
-                                Text("${product.provider} • ${product.category}", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                                Text(product.name, fontWeight = FontWeight.Black, fontSize = 16.sp, color = textWhite)
+                                Text("${product.provider} • ${product.category}", style = MaterialTheme.typography.bodySmall, color = textGray)
                             }
-                            Text("Rp ${product.price}", color = if(isSelected) akcellRed else Color.Black, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                            Text("Rp ${formatPrice(product.price)}", color = if(isSelected) primaryRed else textWhite, fontWeight = FontWeight.Black, fontSize = 18.sp)
                         }
                     }
                 }
@@ -400,35 +511,37 @@ fun ManualTab(viewModel: KasirViewModel, akcellRed: Color) {
         }
 
         // Floating Button Bottom
-        Box(
+        Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.Transparent, Color.White.copy(alpha = 0.8f), Color.White)
-                    )
-                )
-                .padding(16.dp)
+                .fillMaxWidth(),
+            color = bgColor.copy(alpha = 0.95f),
+            border = androidx.compose.foundation.BorderStroke(1.dp, borderStrokeColor),
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {
-            Button(
-                onClick = {
-                    if (phone.isNotBlank() && selectedProduct != null) {
-                        lastProduct = selectedProduct
-                        lastPhone = phone
-                        viewModel.processManualTransaction(selectedProduct!!, phone)
-                        phone = ""; selectedProduct = null
-                        showSuccessDialog = true
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().height(56.dp).shadow(12.dp, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = akcellRed),
-                enabled = phone.length >= 10 && !operatorName.contains("❌") && selectedProduct != null
-            ) {
-                Icon(Icons.Default.Check, contentDescription = null)
-                Spacer(modifier = Modifier.width(12.dp))
-                Text("PROSES TRANSAKSI", fontWeight = FontWeight.Black, fontSize = 16.sp, letterSpacing = 1.sp)
+            Box(modifier = Modifier.padding(16.dp)) {
+                Button(
+                    onClick = {
+                        if (phone.isNotBlank() && selectedProduct != null) {
+                            lastProduct = selectedProduct
+                            lastPhone = phone
+                            viewModel.processManualTransaction(selectedProduct!!, phone)
+                            phone = ""; selectedProduct = null
+                            showSuccessDialog = true
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = primaryRed,
+                        disabledContainerColor = cardBg
+                    ),
+                    enabled = phone.length >= 10 && !operatorName.contains("❌") && selectedProduct != null
+                ) {
+                    Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(24.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text("PROSES TRANSAKSI", fontWeight = FontWeight.Black, fontSize = 16.sp, letterSpacing = 1.sp)
+                }
             }
         }
     }
@@ -441,33 +554,33 @@ fun ManualTab(viewModel: KasirViewModel, akcellRed: Color) {
             Card(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+                colors = CardDefaults.cardColors(containerColor = cardBg),
+                border = androidx.compose.foundation.BorderStroke(1.dp, borderStrokeColor)
             ) {
                 Column(
                     modifier = Modifier.padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Box(
-                        modifier = Modifier.size(80.dp).background(Color(0xFF4CAF50).copy(alpha = 0.1f), CircleShape),
+                        modifier = Modifier.size(80.dp).background(successGreen.copy(alpha = 0.1f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(60.dp), tint = Color(0xFF4CAF50))
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(60.dp), tint = successGreen)
                     }
                     Spacer(modifier = Modifier.height(24.dp))
-                    Text("Transaksi Sukses!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                    Text("Transaksi Sukses!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = textWhite)
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         "Pengisian ${lastProduct?.name} ke nomor $lastPhone telah berhasil diproses secara instan.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.LightGray,
+                        color = textGray,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(32.dp))
                     Button(
                         onClick = { showSuccessDialog = false },
                         modifier = Modifier.fillMaxWidth().height(50.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = akcellRed),
+                        colors = ButtonDefaults.buttonColors(containerColor = primaryRed),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text("Selesai", fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -479,7 +592,7 @@ fun ManualTab(viewModel: KasirViewModel, akcellRed: Color) {
 }
 
 @Composable
-fun PremiumKasirServiceItem(name: String, icon: String, isSelected: Boolean, onClick: () -> Unit) {
+fun PremiumKasirServiceItem(name: String, icon: ImageVector, isSelected: Boolean, iconColor: Color, onClick: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.clickable { onClick() }
@@ -487,11 +600,11 @@ fun PremiumKasirServiceItem(name: String, icon: String, isSelected: Boolean, onC
         Surface(
             modifier = Modifier.size(76.dp),
             shape = RoundedCornerShape(24.dp),
-            color = if(isSelected) Color(0xFFD32F2F) else Color.White,
-            shadowElevation = if(isSelected) 12.dp else 2.dp
+            color = if(isSelected) iconColor.copy(alpha = 0.2f) else cardBg,
+            border = androidx.compose.foundation.BorderStroke(1.dp, if(isSelected) iconColor else borderStrokeColor)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text(icon, fontSize = 36.sp)
+                Icon(icon, contentDescription = null, tint = if(isSelected) iconColor else textGray, modifier = Modifier.size(32.dp))
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
@@ -499,13 +612,13 @@ fun PremiumKasirServiceItem(name: String, icon: String, isSelected: Boolean, onC
             text = name,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (isSelected) FontWeight.Black else FontWeight.Bold,
-            color = if (isSelected) Color(0xFFD32F2F) else Color.Black
+            color = if (isSelected) textWhite else textGray
         )
     }
 }
 
 @Composable
-fun RiwayatKasirTab(viewModel: KasirViewModel, akcellRed: Color, onDetailClick: (TransactionWithUser) -> Unit) {
+fun RiwayatKasirTab(viewModel: KasirViewModel, onDetailClick: (TransactionWithUser) -> Unit) {
     val transactions by viewModel.transactions.collectAsState(initial = emptyList())
     val grouped = remember(transactions) {
         transactions.filter { it.status != "PENDING" }
@@ -513,12 +626,12 @@ fun RiwayatKasirTab(viewModel: KasirViewModel, akcellRed: Color, onDetailClick: 
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Laporan Penjualan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
+        Text("Laporan Penjualan", color = textWhite, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
         Spacer(modifier = Modifier.height(20.dp))
 
         if (grouped.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Belum ada aktivitas hari ini", color = Color.Gray)
+                Text("Belum ada aktivitas hari ini", color = textGray)
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -527,22 +640,23 @@ fun RiwayatKasirTab(viewModel: KasirViewModel, akcellRed: Color, onDetailClick: 
 
                     item {
                         Surface(
-                            color = Color(0xFFF1F8E9),
+                            color = successGreen.copy(alpha = 0.1f),
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, successGreen.copy(alpha = 0.2f))
                         ) {
                             Row(modifier = Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text(date, fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32), style = MaterialTheme.typography.bodyMedium)
+                                Text(date, fontWeight = FontWeight.Bold, color = successGreen, style = MaterialTheme.typography.bodyMedium)
                                 Column(horizontalAlignment = Alignment.End) {
-                                    Text("Omzet Harian", fontSize = 10.sp, color = Color(0xFF2E7D32).copy(alpha = 0.6f), fontWeight = FontWeight.Bold)
-                                    Text("Rp $dailyTotal", fontWeight = FontWeight.Black, color = Color(0xFF2E7D32), fontSize = 16.sp)
+                                    Text("Omzet Harian", fontSize = 10.sp, color = successGreen.copy(alpha = 0.6f), fontWeight = FontWeight.Bold)
+                                    Text("Rp ${formatPrice(dailyTotal)}", fontWeight = FontWeight.Black, color = successGreen, fontSize = 16.sp)
                                 }
                             }
                         }
                     }
 
                     items(dailyTransactions) { transaction ->
-                        RiwayatKasirItem(transaction, akcellRed) { onDetailClick(transaction) }
+                        RiwayatKasirItem(transaction) { onDetailClick(transaction) }
                     }
                 }
             }
@@ -551,85 +665,94 @@ fun RiwayatKasirTab(viewModel: KasirViewModel, akcellRed: Color, onDetailClick: 
 }
 
 @Composable
-fun RiwayatKasirItem(transaction: TransactionWithUser, akcellRed: Color, onClick: () -> Unit) {
+fun RiwayatKasirItem(transaction: TransactionWithUser, onClick: () -> Unit) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        colors = CardDefaults.cardColors(containerColor = cardBg),
         shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.fillMaxWidth().clickable { onClick() }
+        modifier = Modifier.fillMaxWidth().clickable { onClick() },
+        border = androidx.compose.foundation.BorderStroke(1.dp, borderStrokeColor)
     ) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            val isSuccess = transaction.status == "SUCCESS"
+            val statusColor = if(isSuccess) successGreen else primaryRed
+
             Box(
                 modifier = Modifier.size(46.dp).background(
-                    if(transaction.status == "SUCCESS") Color(0xFFE8F5E9) else Color(0xFFFFEBEE),
+                    statusColor.copy(alpha = 0.1f),
                     CircleShape
                 ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = if(transaction.status == "SUCCESS") Icons.Default.CheckCircle else Icons.Default.Warning,
+                    imageVector = if(isSuccess) Icons.Default.CheckCircle else Icons.Default.Warning,
                     contentDescription = null,
-                    tint = if(transaction.status == "SUCCESS") Color(0xFF388E3C) else akcellRed,
+                    tint = statusColor,
                     modifier = Modifier.size(28.dp)
                 )
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(transaction.productName, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(transaction.phone, color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                Text(transaction.productName, color = textWhite, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(transaction.phone, color = textGray, style = MaterialTheme.typography.bodySmall)
             }
-            Text("Rp ${transaction.price}", fontWeight = FontWeight.Black, color = Color.Black)
+            Text("Rp ${formatPrice(transaction.price)}", fontWeight = FontWeight.Black, color = textWhite)
         }
     }
 }
 
 @Composable
-fun TransactionDetailScreen(transactionId: Int?, viewModel: KasirViewModel, akcellRed: Color) {
+fun TransactionDetailScreen(transactionId: Int?, viewModel: KasirViewModel) {
     val transactions by viewModel.transactions.collectAsState(initial = emptyList())
     val transaction = transactions.find { it.id == transactionId }
     val context = LocalContext.current
 
     if (transaction == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = akcellRed)
+            CircularProgressIndicator(color = primaryRed)
         }
     } else {
         val isSuccess = transaction.status == "SUCCESS"
+        val statusColor = if(isSuccess) successGreen else primaryRed
 
         Column(
-            modifier = Modifier.fillMaxSize().background(Color(0xFFF5F5F5)).padding(24.dp),
+            modifier = Modifier.fillMaxSize().background(bgColor).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Card(
                 shape = RoundedCornerShape(32.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(16.dp),
-                modifier = Modifier.fillMaxWidth()
+                colors = CardDefaults.cardColors(containerColor = cardBg),
+                modifier = Modifier.fillMaxWidth(),
+                border = androidx.compose.foundation.BorderStroke(1.dp, borderStrokeColor)
             ) {
                 Column(
                     modifier = Modifier.padding(28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(
-                        imageVector = if(isSuccess) Icons.Default.CheckCircle else Icons.Default.Warning,
-                        contentDescription = null,
-                        tint = if(isSuccess) Color(0xFF388E3C) else akcellRed,
-                        modifier = Modifier.size(88.dp)
-                    )
+                    Box(
+                        modifier = Modifier.size(100.dp).background(statusColor.copy(alpha = 0.1f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if(isSuccess) Icons.Default.CheckCircle else Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = statusColor,
+                            modifier = Modifier.size(70.dp)
+                        )
+                    }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
 
                     Text(
                         text = if(isSuccess) "TRANSAKSI BERHASIL" else "TRANSAKSI GAGAL",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Black,
-                        color = if(isSuccess) Color(0xFF388E3C) else akcellRed
+                        color = statusColor
                     )
 
                     Text(
                         text = SimpleDateFormat("dd MMMM yyyy • HH:mm", Locale.getDefault()).format(Date(transaction.date)),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.Gray
+                        color = textGray
                     )
 
                     Spacer(modifier = Modifier.height(32.dp))
@@ -643,13 +766,14 @@ fun TransactionDetailScreen(transactionId: Int?, viewModel: KasirViewModel, akce
                     Spacer(modifier = Modifier.height(32.dp))
 
                     Surface(
-                        color = Color(0xFFF9F9F9),
+                        color = bgColor,
                         shape = RoundedCornerShape(20.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, borderStrokeColor)
                     ) {
                         Row(modifier = Modifier.padding(20.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("TOTAL BAYAR", fontWeight = FontWeight.Bold, color = Color.Gray, fontSize = 12.sp)
-                            Text("Rp ${transaction.price}", fontWeight = FontWeight.Black, color = Color.Black, fontSize = 26.sp)
+                            Text("TOTAL BAYAR", fontWeight = FontWeight.Bold, color = textGray, fontSize = 12.sp)
+                            Text("Rp ${formatPrice(transaction.price)}", fontWeight = FontWeight.Black, color = textWhite, fontSize = 26.sp)
                         }
                     }
                 }
@@ -659,9 +783,9 @@ fun TransactionDetailScreen(transactionId: Int?, viewModel: KasirViewModel, akce
 
             Button(
                 onClick = { shareReceipt(context, transaction) },
-                modifier = Modifier.fillMaxWidth().height(60.dp).shadow(8.dp, RoundedCornerShape(20.dp)),
+                modifier = Modifier.fillMaxWidth().height(60.dp),
                 shape = RoundedCornerShape(20.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color.Black)
+                colors = ButtonDefaults.buttonColors(containerColor = textWhite, contentColor = bgColor)
             ) {
                 Icon(Icons.Default.Share, contentDescription = null)
                 Spacer(modifier = Modifier.width(12.dp))
@@ -674,15 +798,15 @@ fun TransactionDetailScreen(transactionId: Int?, viewModel: KasirViewModel, akce
 @Composable
 fun DashedDivider() {
     Canvas(Modifier.fillMaxWidth().height(1.dp)) {
-        drawLine(color = Color.LightGray, start = Offset(0f, 0f), end = Offset(size.width, 0f), pathEffect = PathEffect.dashPathEffect(floatArrayOf(15f, 15f), 0f))
+        drawLine(color = borderStrokeColor, start = Offset(0f, 0f), end = Offset(size.width, 0f), pathEffect = PathEffect.dashPathEffect(floatArrayOf(15f, 15f), 0f))
     }
 }
 
 @Composable
 fun DetailRowPremium(label: String, value: String) {
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(text = label, color = Color.Gray, style = MaterialTheme.typography.bodyMedium)
-        Text(text = value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = Color.Black)
+        Text(text = label, color = textGray, style = MaterialTheme.typography.bodyMedium)
+        Text(text = value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = textWhite)
     }
 }
 
@@ -695,7 +819,7 @@ fun shareReceipt(context: android.content.Context, t: TransactionWithUser) {
         Tanggal : $dateStr
         Produk  : ${t.productName}
         Nomor   : ${t.phone}
-        Harga   : Rp ${t.price}
+        Harga   : Rp ${formatPrice(t.price)}
         Status  : ${t.status}
         ===========================
         TERIMA KASIH
