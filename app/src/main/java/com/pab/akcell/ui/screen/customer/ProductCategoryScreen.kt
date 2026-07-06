@@ -33,11 +33,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import coil.compose.SubcomposeAsyncImage
 import com.pab.akcell.R
 import com.pab.akcell.data.local.entity.ProductEntity
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,6 +70,11 @@ fun ProductCategoryScreen(
     var isPinStage by remember { mutableStateOf(false) }
     var pinInput by remember { mutableStateOf("") }
     var pinError by remember { mutableStateOf<String?>(null) }
+    
+    // New State for Payment Simulation
+    var selectedPaymentMethod by remember { mutableStateOf("Saldo") }
+    var isSimulatingEWallet by remember { mutableStateOf(false) }
+    var simulationStep by remember { mutableIntStateOf(0) } // 0: Loading, 1: Fake App UI
     
     // Fintech Dark Theme Colors
     val bgColor = Color(0xFF0F0F15)
@@ -389,7 +397,6 @@ fun ProductCategoryScreen(
         ) {
             Crossfade(targetState = isPinStage, label = "pin_transition") { stage ->
                 if (!stage) {
-                    // Stage 1: Rincian Pembayaran
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -421,23 +428,31 @@ fun ProductCategoryScreen(
                         Text("Metode Pembayaran", fontWeight = FontWeight.Black, fontSize = 14.sp, color = textWhite)
                         Spacer(Modifier.height(12.dp))
 
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = bgColor),
-                            border = BorderStroke(1.dp, Color(0xFF2D2D3A))
-                        ) {
-                            Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Surface(modifier = Modifier.size(40.dp), shape = RoundedCornerShape(12.dp), color = primaryRed.copy(alpha = 0.1f)) {
-                                    Icon(Icons.Default.AccountBalanceWallet, null, tint = primaryRed, modifier = Modifier.padding(10.dp))
-                                }
-                                Spacer(Modifier.width(16.dp))
-                                Column {
-                                    Text("Saldo Akun", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = textWhite)
-                                    Text("Tersedia: Rp ${formatPriceLocal(user?.balance ?: 0)}", color = textGray, fontSize = 12.sp)
-                                }
-                            }
-                        }
+                        PaymentMethodItem(
+                            title = "Saldo Akun",
+                            subtitle = "Tersedia: Rp ${formatPriceLocal(user?.balance ?: 0)}",
+                            icon = Icons.Default.AccountBalanceWallet,
+                            isSelected = selectedPaymentMethod == "Saldo",
+                            primaryRed = primaryRed,
+                            textWhite = textWhite,
+                            textGray = textGray,
+                            cardBg = cardBg,
+                            onClick = { selectedPaymentMethod = "Saldo" }
+                        )
+
+                        Spacer(Modifier.height(12.dp))
+
+                        PaymentMethodItem(
+                            title = "E-Wallet (Simulasi)",
+                            subtitle = "Bayar via Dana, Ovo, atau QRIS",
+                            icon = Icons.Default.Wallet,
+                            isSelected = selectedPaymentMethod == "E-Wallet",
+                            primaryRed = primaryRed,
+                            textWhite = textWhite,
+                            textGray = textGray,
+                            cardBg = cardBg,
+                            onClick = { selectedPaymentMethod = "E-Wallet" }
+                        )
 
                         Spacer(Modifier.height(40.dp))
 
@@ -447,7 +462,19 @@ fun ProductCategoryScreen(
                                 Text("Rp ${formatPriceLocal(selectedProduct!!.price)}", fontWeight = FontWeight.Black, fontSize = 24.sp, color = textWhite)
                             }
                             Button(
-                                onClick = { isPinStage = true },
+                                onClick = { 
+                                    if (selectedPaymentMethod == "Saldo") {
+                                        isPinStage = true 
+                                    } else {
+                                        // Simulasi Proses Pembayaran E-Wallet
+                                        simulationStep = 0
+                                        isSimulatingEWallet = true
+                                        scope.launch {
+                                            delay(2000) // Animasi loading buka app
+                                            simulationStep = 1 // Masuk ke "Fake App UI"
+                                        }
+                                    }
+                                },
                                 modifier = Modifier.height(56.dp).width(160.dp),
                                 shape = RoundedCornerShape(16.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = primaryRed)
@@ -457,7 +484,7 @@ fun ProductCategoryScreen(
                         }
                     }
                 } else {
-                    // Stage 2: PIN Input dengan Keypad Kustom
+                    // PIN STAGE...
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -466,12 +493,8 @@ fun ProductCategoryScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text("Masukkan PIN Transaksi", fontWeight = FontWeight.Black, fontSize = 18.sp, color = textWhite)
-                        Spacer(Modifier.height(8.dp))
-                        Text("Gunakan 6 digit PIN keamanan Anda", color = textGray, fontSize = 13.sp)
-                        
                         Spacer(Modifier.height(32.dp))
 
-                        // PIN Indicator Boxes (Dots)
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             repeat(6) { index ->
                                 val hasValue = index < pinInput.length
@@ -484,11 +507,7 @@ fun ProductCategoryScreen(
                                         .border(
                                             BorderStroke(
                                                 width = if (isFocused) 2.dp else 1.dp,
-                                                color = when {
-                                                    pinError != null -> primaryRed
-                                                    isFocused -> primaryRed
-                                                    else -> Color(0xFF2D2D3A)
-                                                }
+                                                color = if (isFocused) primaryRed else Color(0xFF2D2D3A)
                                             ),
                                             RoundedCornerShape(14.dp)
                                         ),
@@ -507,25 +526,9 @@ fun ProductCategoryScreen(
 
                         Spacer(Modifier.height(32.dp))
 
-                        // TOMBOL ANGKA (Numeric Keypad)
                         FintechKeypad(
-                            onDigitClick = { digit ->
-                                if (pinInput.length < 6) {
-                                    pinInput += digit
-                                    pinError = null
-                                    
-                                    // Jika PIN sudah lengkap 6 digit, otomatis konfirmasi (Opsional)
-                                    if (pinInput.length == 6) {
-                                        // Auto trigger konfirmasi bisa ditaruh di sini
-                                    }
-                                }
-                            },
-                            onDeleteClick = {
-                                if (pinInput.isNotEmpty()) {
-                                    pinInput = pinInput.dropLast(1)
-                                    pinError = null
-                                }
-                            }
+                            onDigitClick = { digit -> if (pinInput.length < 6) pinInput += digit; pinError = null },
+                            onDeleteClick = { if (pinInput.isNotEmpty()) pinInput = pinInput.dropLast(1) }
                         )
 
                         Spacer(Modifier.height(32.dp))
@@ -544,7 +547,7 @@ fun ProductCategoryScreen(
                                     }
                                 } else {
                                     pinError = "PIN yang Anda masukkan salah!"
-                                    pinInput = "" // Reset input jika salah
+                                    pinInput = ""
                                 }
                             },
                             modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -554,12 +557,143 @@ fun ProductCategoryScreen(
                         ) {
                             Text("KONFIRMASI BAYAR", fontWeight = FontWeight.Black, fontSize = 16.sp)
                         }
-                        
-                        TextButton(onClick = { isPinStage = false; pinInput = ""; pinError = null }) {
-                            Text("Kembali ke Rincian", color = textGray, fontWeight = FontWeight.Bold)
-                        }
                     }
                 }
+            }
+        }
+    }
+
+    // --- FULL SCREEN SIMULASI E-WALLET ---
+    if (isSimulatingEWallet) {
+        Dialog(
+            onDismissRequest = { },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = if (simulationStep == 0) cardBg else Color(0xFF007AFF) // Biru ala E-Wallet
+            ) {
+                if (simulationStep == 0) {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        CircularProgressIndicator(color = primaryRed)
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Text("Menghubungkan ke E-Wallet...", color = textWhite, fontWeight = FontWeight.Black)
+                    }
+                } else {
+                    // TAMPILAN FAKE E-WALLET
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Spacer(Modifier.height(60.dp))
+                        Icon(Icons.Default.AccountBalanceWallet, null, tint = Color.White, modifier = Modifier.size(80.dp))
+                        Spacer(Modifier.height(24.dp))
+                        Text("SIMULASI PEMBAYARAN", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text("AKCELL PAYMENT", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                        
+                        Spacer(Modifier.height(48.dp))
+                        
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.1f)),
+                            shape = RoundedCornerShape(24.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(24.dp)) {
+                                Text("Total Tagihan", color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
+                                Text("Rp ${formatPriceLocal(selectedProduct!!.price)}", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Black)
+                                Spacer(Modifier.height(16.dp))
+                                HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
+                                Spacer(Modifier.height(16.dp))
+                                Text("Produk: ${selectedProduct!!.name}", color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("Tujuan: $targetNumber", color = Color.White.copy(alpha = 0.7f))
+                            }
+                        }
+                        
+                        Spacer(Modifier.weight(1f))
+                        
+                        Button(
+                            onClick = {
+                                isSimulatingEWallet = false
+                                scope.launch {
+                                    val transactionId = viewModel.buyProduct(selectedProduct!!, targetNumber, "E-Wallet")
+                                    if (transactionId != null) {
+                                        showConfirmDialog = false
+                                        navController.navigate("detail_transaksi/$transactionId") {
+                                            popUpTo("category/$category") { inclusive = true }
+                                        }
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(60.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF007AFF)),
+                            shape = RoundedCornerShape(20.dp)
+                        ) {
+                            Text("BAYAR SEKARANG", fontWeight = FontWeight.Black, fontSize = 18.sp)
+                        }
+                        
+                        TextButton(onClick = { isSimulatingEWallet = false }) {
+                            Text("Batalkan Pembayaran", color = Color.White.copy(alpha = 0.6f))
+                        }
+                        Spacer(Modifier.height(20.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PaymentMethodItem(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    isSelected: Boolean,
+    primaryRed: Color,
+    textWhite: Color,
+    textGray: Color,
+    cardBg: Color,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) primaryRed.copy(alpha = 0.05f) else Color(0xFF0F0F15)
+        ),
+        border = BorderStroke(
+            width = if (isSelected) 2.dp else 1.dp,
+            color = if (isSelected) primaryRed else Color(0xFF2D2D3A)
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = if (isSelected) primaryRed else Color(0xFF1E1E2A)
+            ) {
+                Icon(
+                    icon, 
+                    null, 
+                    tint = if (isSelected) Color.White else textGray, 
+                    modifier = Modifier.padding(10.dp)
+                )
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = textWhite)
+                Text(subtitle, color = textGray, fontSize = 12.sp)
+            }
+            if (isSelected) {
+                Icon(Icons.Default.CheckCircle, null, tint = primaryRed, modifier = Modifier.size(20.dp))
             }
         }
     }

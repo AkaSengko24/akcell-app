@@ -8,8 +8,8 @@ import com.pab.akcell.data.local.entity.ProductEntity
 import com.pab.akcell.data.local.entity.TransactionEntity
 import com.pab.akcell.data.local.entity.TopUpEntity
 import com.pab.akcell.utils.NotificationHelper
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.launch
 
 class CustomerViewModel(application: Application, val userId: Int) : AndroidViewModel(application) {
 
@@ -59,98 +59,89 @@ class CustomerViewModel(application: Application, val userId: Int) : AndroidView
         }
     }
 
+    @OptIn(DelicateCoroutinesApi::class)
     suspend fun buyProduct(product: ProductEntity, phone: String, paymentMethod: String): Int? {
         val currentUser = userDao.getUserByIdOnce(userId)
-        
-        // Tentukan apakah produk ini membutuhkan validasi format nomor HP seluler
         val isCellularProduct = product.category.equals("Pulsa", ignoreCase = true) || 
                                product.category.equals("Data", ignoreCase = true)
 
-        // Validasi input berdasarkan kategori
-        val isInvalid = if (isCellularProduct) {
-            !isValidPhoneNumber(phone)
-        } else {
-            // Untuk PLN atau E-wallet, cukup pastikan tidak kosong dan panjangnya wajar (misal ID PLN 11-12 digit)
-            phone.isEmpty() || phone.length < 5
-        }
-
-        if (isInvalid) {
-            val insertedIdLong = transactionDao.insert(
+        if (isCellularProduct && !isValidPhoneNumber(phone)) {
+            val id = transactionDao.insert(
                 TransactionEntity(
-                    userId = userId,
-                    productName = product.name,
-                    price = product.price,
-                    phone = phone,
-                    paymentMethod = paymentMethod,
+                    userId = userId, 
+                    productName = product.name, 
+                    price = product.price, 
+                    originalPrice = product.originalPrice, // Simpan harga modal
+                    phone = phone, 
+                    paymentMethod = paymentMethod, 
                     status = "REFUND"
                 )
-            )
-            val newId = insertedIdLong.toInt()
-            _error.value = if (isCellularProduct) "Format nomor HP tidak dikenali!" else "ID Pelanggan tidak valid!"
-            notificationHelper.sendNotification("Transaksi Gagal", _error.value ?: "", notificationId = newId)
-            return newId
+            ).toInt()
+            _error.value = "Format nomor HP tidak valid!"
+            return id
         }
 
         if (paymentMethod == "Saldo") {
             if (currentUser.balance >= product.price) {
                 userDao.deductBalance(userId, product.price)
-                val insertedIdLong = transactionDao.insert(
+                val id = transactionDao.insert(
                     TransactionEntity(
-                        userId = userId,
-                        productName = product.name,
-                        price = product.price,
-                        phone = phone,
-                        paymentMethod = paymentMethod,
+                        userId = userId, 
+                        productName = product.name, 
+                        price = product.price, 
+                        originalPrice = product.originalPrice, // Simpan harga modal
+                        phone = phone, 
+                        paymentMethod = paymentMethod, 
                         status = "PENDING"
                     )
-                )
-                val newId = insertedIdLong.toInt()
+                ).toInt()
                 _error.value = "Pesanan PENDING. Menunggu konfirmasi kasir."
-                notificationHelper.sendNotification("Transaksi Baru", "Pesanan ${product.name} sedang diproses.", notificationId = newId)
-                return newId
+                return id
             } else {
                 _error.value = "Saldo tidak cukup"
                 return null
             }
         } else {
-            val insertedIdLong = transactionDao.insert(
+            // --- SIMULASI E-WALLET AUTO SUCCESS ---
+            val id = transactionDao.insert(
                 TransactionEntity(
-                    userId = userId,
-                    productName = product.name,
-                    price = product.price,
-                    phone = phone,
-                    paymentMethod = paymentMethod,
+                    userId = userId, 
+                    productName = product.name, 
+                    price = product.price, 
+                    originalPrice = product.originalPrice, // Simpan harga modal
+                    phone = phone, 
+                    paymentMethod = paymentMethod, 
                     status = "PENDING"
                 )
-            )
-            val newId = insertedIdLong.toInt()
-            _error.value = "Pesanan dibuat. Silahkan bayar via $paymentMethod"
-            notificationHelper.sendNotification("Transaksi Baru", "Pesanan ${product.name} menunggu pembayaran.", notificationId = newId)
-            return newId
+            ).toInt()
+            
+            GlobalScope.launch(Dispatchers.IO) {
+                delay(5000)
+                val trans = transactionDao.getById(id)
+                if (trans != null) {
+                    transactionDao.update(trans.copy(status = "SUCCESS"))
+                    notificationHelper.sendNotification(
+                        "Pembayaran Berhasil", 
+                        "Transaksi ${product.name} via $paymentMethod sukses diverifikasi otomatis.", 
+                        notificationId = id
+                    )
+                }
+            }
+            return id
         }
     }
 
     fun requestTopUp(amount: Int, method: String, proofUri: String?) {
         viewModelScope.launch {
             if (amount > 0) {
-                val insertedIdLong = topUpDao.insert(
-                    TopUpEntity(
-                        userId = userId,
-                        amount = amount,
-                        method = method,
-                        proof = proofUri,
-                        status = "PENDING"
-                    )
-                )
+                val insertedIdLong = topUpDao.insert(TopUpEntity(userId = userId, amount = amount, method = method, proof = proofUri, status = "PENDING"))
                 val topUpId = insertedIdLong.toInt()
-                _error.value = "Permintaan Top Up terkirim! Menunggu verifikasi admin."
-                
-                // Notifikasi untuk User
+                _error.value = "Permintaan Top Up terkirim!"
                 notificationHelper.sendNotification("Top Up Berhasil Diajukan", "Permintaan Top Up sebesar Rp $amount sedang diverifikasi.", notificationId = 100000 + topUpId)
             }
         }
     }
-    
+
     fun updatePin(newPin: String) {
         viewModelScope.launch {
             val currentUser = userDao.getUserByIdOnce(userId)
@@ -179,7 +170,5 @@ class CustomerViewModel(application: Application, val userId: Int) : AndroidView
         }
     }
 
-    fun clearError() {
-        _error.value = null
-    }
+    fun clearError() { _error.value = null }
 }

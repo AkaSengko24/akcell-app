@@ -19,16 +19,16 @@ import com.pab.akcell.data.local.entity.UserEntity
         UserEntity::class,
         ProductEntity::class,
         TransactionEntity::class,
-        TopUpEntity::class // 🔥 WAJIB ADA
+        TopUpEntity::class
     ],
-    version = 6 // 🔥 NAIKKAN VERSION
+    version = 7 // 🔥 NAIKKAN KE VERSI 7
 )
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun userDao(): UserDao
     abstract fun productDao(): ProductDao
     abstract fun transactionDao(): TransactionDao
-    abstract fun topUpDao(): TopUpDao // 🔥 WAJIB ADA
+    abstract fun topUpDao(): TopUpDao
 
     companion object {
         @Volatile
@@ -41,12 +41,11 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "akcell_db"
                 )
-                    .fallbackToDestructiveMigration() // 🔥 HAPUS DB LAMA OTOMATIS
+                    .fallbackToDestructiveMigration()
                     .addCallback(object : RoomDatabase.Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)
 
-                            // 🔥 INSERT ADMIN DEFAULT
                             db.execSQL("""
                                 INSERT INTO users (username, email, password, role, balance)
                                 VALUES ('admin', 'admin@gmail.com', '123', 'admin', 0)

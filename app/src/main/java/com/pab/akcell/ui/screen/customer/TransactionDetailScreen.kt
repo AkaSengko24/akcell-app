@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import com.pab.akcell.utils.formatPrice
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
@@ -53,7 +54,6 @@ fun TransactionDetailScreen(
     val transaction = transactions.find { it.id == transactionId }
     val scrollState = rememberScrollState()
     
-    // Fintech Dark Theme Colors
     val bgColor = Color(0xFF0F0F15)
     val cardBg = Color(0xFF1A1A24)
     val primaryRed = Color(0xFFE53935)
@@ -72,30 +72,17 @@ fun TransactionDetailScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .clickable { navController.popBackStack() },
+                    modifier = Modifier.size(44.dp).clip(CircleShape).clickable { navController.popBackStack() },
                     shape = CircleShape,
                     color = cardBg,
                     border = BorderStroke(1.dp, Color(0xFF2D2D3A))
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack, 
-                            contentDescription = "Back", 
-                            tint = textWhite,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = textWhite, modifier = Modifier.size(20.dp))
                     }
                 }
                 Spacer(modifier = Modifier.width(16.dp))
-                Text(
-                    text = "Detail Transaksi",
-                    color = textWhite,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Black
-                )
+                Text("Detail Transaksi", color = textWhite, fontSize = 20.sp, fontWeight = FontWeight.Black)
             }
         }
     ) { padding ->
@@ -105,33 +92,35 @@ fun TransactionDetailScreen(
             }
         } else {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp),
+                modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(scrollState).padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(modifier = Modifier.height(20.dp))
                 
-                // --- STATUS SECTION ---
-                val isRefund = transaction.status.contains("REFUND", ignoreCase = true) || transaction.status == "FAILED"
-                val statusColor = if (isRefund) primaryRed else if (transaction.status == "SUCCESS") successGreen else Color(0xFFFFD600)
+                val isSuccess = transaction.status == "SUCCESS"
+                val isPending = transaction.status == "PENDING"
+                val isEWallet = transaction.paymentMethod == "E-Wallet"
+                
+                val statusColor = when {
+                    isSuccess -> successGreen
+                    isPending -> Color(0xFFFFD600)
+                    else -> primaryRed
+                }
                 
                 Box(
-                    modifier = Modifier
-                        .size(100.dp)
-                        .clip(CircleShape)
-                        .background(statusColor.copy(alpha = 0.1f))
-                        .border(1.dp, statusColor.copy(alpha = 0.2f), CircleShape),
+                    modifier = Modifier.size(100.dp).clip(CircleShape).background(statusColor.copy(alpha = 0.1f)).border(1.dp, statusColor.copy(alpha = 0.2f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = if (isRefund) Icons.Default.Block else if (transaction.status == "SUCCESS") Icons.Default.Check else Icons.Default.HourglassTop,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = statusColor
-                    )
+                    if (isPending && isEWallet) {
+                        CircularProgressIndicator(color = statusColor, modifier = Modifier.size(48.dp))
+                    } else {
+                        Icon(
+                            imageVector = if (isSuccess) Icons.Default.Check else if (isPending) Icons.Default.HourglassTop else Icons.Default.Block,
+                            contentDescription = null,
+                            modifier = Modifier.size(48.dp),
+                            tint = statusColor
+                        )
+                    }
                 }
                 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -149,9 +138,10 @@ fun TransactionDetailScreen(
                         Icon(Icons.Default.Info, null, tint = statusColor, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = when(transaction.status) {
-                                "SUCCESS" -> "Transaksi berhasil diproses"
-                                "PENDING" -> "Menunggu konfirmasi pembayaran"
+                            text = when {
+                                isSuccess -> "Transaksi berhasil diproses"
+                                isPending && isEWallet -> "Verifikasi pembayaran otomatis..."
+                                isPending -> "Menunggu konfirmasi kasir"
                                 else -> "Dana dikembalikan ke saldo"
                             },
                             color = statusColor, fontSize = 11.sp, fontWeight = FontWeight.Bold
@@ -161,7 +151,6 @@ fun TransactionDetailScreen(
                 
                 Spacer(modifier = Modifier.height(32.dp))
                 
-                // --- DETAIL CARD ---
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
@@ -183,7 +172,6 @@ fun TransactionDetailScreen(
                 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // --- TOTAL CARD ---
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
@@ -196,13 +184,12 @@ fun TransactionDetailScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("Total Bayar", color = textWhite, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text("Rp ${formatCurrencyLocal(transaction.price)}", fontWeight = FontWeight.Black, fontSize = 22.sp, color = statusColor)
+                        Text("Rp ${formatPrice(transaction.price)}", fontWeight = FontWeight.Black, fontSize = 22.sp, color = statusColor)
                     }
                 }
                 
                 Spacer(modifier = Modifier.height(40.dp))
                 
-                // --- ACTION BUTTONS (Responsif & Berjarak) ---
                 OutlinedButton(
                     onClick = { navController.popBackStack() },
                     modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -215,7 +202,7 @@ fun TransactionDetailScreen(
                     Text("Kembali", fontWeight = FontWeight.Black, fontSize = 16.sp)
                 }
 
-                Spacer(modifier = Modifier.height(16.dp)) // Memberikan jarak yang cukup antar tombol
+                Spacer(modifier = Modifier.height(16.dp))
 
                 OutlinedButton(
                     onClick = {
@@ -227,7 +214,7 @@ fun TransactionDetailScreen(
                             Produk: ${transaction.productName}
                             Tujuan: ${transaction.phone}
                             Status: ${transaction.status}
-                            Total Bayar: Rp ${formatCurrencyLocal(transaction.price)}
+                            Total Bayar: Rp ${formatPrice(transaction.price)}
                             -------------------------
                             Terima kasih telah menggunakan AKCELL
                         """.trimIndent()
@@ -237,8 +224,7 @@ fun TransactionDetailScreen(
                             putExtra(Intent.EXTRA_TEXT, shareText)
                             type = "text/plain"
                         }
-                        val shareIntent = Intent.createChooser(sendIntent, "Bagikan Struk Melalui")
-                        context.startActivity(shareIntent)
+                        context.startActivity(Intent.createChooser(sendIntent, "Bagikan Struk Melalui"))
                     },
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                     shape = RoundedCornerShape(16.dp),
@@ -250,7 +236,7 @@ fun TransactionDetailScreen(
                     Text("Bagikan Struk", fontWeight = FontWeight.Black, fontSize = 16.sp)
                 }
                 
-                Spacer(modifier = Modifier.height(48.dp)) // Padding bawah ekstra agar scroll lebih nyaman
+                Spacer(modifier = Modifier.height(48.dp))
             }
         }
     }
@@ -275,12 +261,6 @@ fun ReceiptRow(icon: ImageVector, label: String, value: String) {
 private fun formatTimestampLocal(timestamp: Long): String {
     val sdf = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID"))
     return sdf.format(Date(timestamp))
-}
-
-private fun formatCurrencyLocal(price: Int): String {
-    val symbols = DecimalFormatSymbols(Locale.US)
-    symbols.groupingSeparator = '.'
-    return DecimalFormat("#,###", symbols).format(price)
 }
 
 private fun formatPhoneLocal(phone: String): String {

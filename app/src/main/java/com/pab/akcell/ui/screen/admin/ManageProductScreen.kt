@@ -35,6 +35,7 @@ fun ManageProductScreen(
 ) {
     var name by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
+    var originalPrice by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Pulsa") }
     var provider by remember { mutableStateOf("") }
     
@@ -82,8 +83,6 @@ fun ManageProductScreen(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = primaryRed,
                         unfocusedBorderColor = borderStrokeColor,
-                        focusedContainerColor = bgColor,
-                        unfocusedContainerColor = bgColor,
                         focusedTextColor = textWhite,
                         unfocusedTextColor = textWhite
                     )
@@ -91,22 +90,37 @@ fun ManageProductScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                OutlinedTextField(
-                    value = price,
-                    onValueChange = { price = it },
-                    placeholder = { Text("Harga", color = textGray.copy(alpha = 0.4f)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    prefix = { Text("Rp ", color = textWhite) },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = primaryRed,
-                        unfocusedBorderColor = borderStrokeColor,
-                        focusedContainerColor = bgColor,
-                        unfocusedContainerColor = bgColor,
-                        focusedTextColor = textWhite,
-                        unfocusedTextColor = textWhite
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = originalPrice,
+                        onValueChange = { originalPrice = it },
+                        label = { Text("Harga Modal", color = textGray) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(16.dp),
+                        prefix = { Text("Rp ", color = textWhite) },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = primaryRed,
+                            unfocusedBorderColor = borderStrokeColor,
+                            focusedTextColor = textWhite,
+                            unfocusedTextColor = textWhite
+                        )
                     )
-                )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    OutlinedTextField(
+                        value = price,
+                        onValueChange = { price = it },
+                        label = { Text("Harga Jual", color = textGray) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(16.dp),
+                        prefix = { Text("Rp ", color = textWhite) },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = primaryRed,
+                            unfocusedBorderColor = borderStrokeColor,
+                            focusedTextColor = textWhite,
+                            unfocusedTextColor = textWhite
+                        )
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -194,9 +208,16 @@ fun ManageProductScreen(
                 Button(
                     onClick = {
                         if (name.isNotBlank() && price.isNotBlank()) {
-                            viewModel.insertProduct(name, price.toIntOrNull() ?: 0, category, provider)
+                            viewModel.insertProduct(
+                                name = name, 
+                                price = price.toIntOrNull() ?: 0, 
+                                originalPrice = originalPrice.toIntOrNull() ?: 0,
+                                category = category, 
+                                provider = provider
+                            )
                             name = ""
                             price = ""
+                            originalPrice = ""
                         }
                     },
                     modifier = Modifier.fillMaxWidth().height(50.dp),
@@ -240,7 +261,11 @@ fun ManageProductScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(product.name, fontWeight = FontWeight.Black, fontSize = 16.sp, color = textWhite)
-                            Text("Rp ${formatPrice(product.price)}", color = primaryRed, fontWeight = FontWeight.ExtraBold)
+                            Row {
+                                Text("Jual: Rp ${formatPrice(product.price)}", color = primaryRed, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                                Spacer(Modifier.width(12.dp))
+                                Text("Modal: Rp ${formatPrice(product.originalPrice)}", color = textGray, fontSize = 13.sp)
+                            }
                             Row(modifier = Modifier.padding(top = 8.dp)) {
                                 Surface(
                                     color = Color(0xFF1E1E2A),
@@ -287,8 +312,8 @@ fun ManageProductScreen(
         EditProductDialog(
             product = editProduct!!,
             onDismiss = { editProduct = null },
-            onConfirm = { id, name, price, cat, prov ->
-                viewModel.updateProduct(id, name, price, cat, prov)
+            onConfirm = { id, name, price, originalPrice, cat, prov ->
+                viewModel.updateProduct(id, name, price, originalPrice, cat, prov)
                 editProduct = null
             },
             categories = categories,
@@ -302,12 +327,13 @@ fun ManageProductScreen(
 fun EditProductDialog(
     product: ProductEntity,
     onDismiss: () -> Unit,
-    onConfirm: (Int, String, Int, String, String) -> Unit,
+    onConfirm: (Int, String, Int, Int, String, String) -> Unit,
     categories: List<String>,
     providersMap: Map<String, List<String>>
 ) {
     var editName by remember { mutableStateOf(product.name) }
     var editPrice by remember { mutableStateOf(product.price.toString()) }
+    var editOriginalPrice by remember { mutableStateOf(product.originalPrice.toString()) }
     var editCategory by remember { mutableStateOf(product.category) }
     var editProvider by remember { mutableStateOf(product.provider) }
     var editExpCat by remember { mutableStateOf(false) }
@@ -332,20 +358,37 @@ fun EditProductDialog(
                     )
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = editPrice,
-                    onValueChange = { editPrice = it },
-                    label = { Text("Harga", color = textGray) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    prefix = { Text("Rp ", color = textWhite) },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = primaryRed,
-                        unfocusedBorderColor = borderStrokeColor,
-                        focusedTextColor = textWhite,
-                        unfocusedTextColor = textWhite
+                Row {
+                    OutlinedTextField(
+                        value = editOriginalPrice,
+                        onValueChange = { editOriginalPrice = it },
+                        label = { Text("Modal", color = textGray) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        prefix = { Text("Rp ", color = textWhite) },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = primaryRed,
+                            unfocusedBorderColor = borderStrokeColor,
+                            focusedTextColor = textWhite,
+                            unfocusedTextColor = textWhite
+                        )
                     )
-                )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    OutlinedTextField(
+                        value = editPrice,
+                        onValueChange = { editPrice = it },
+                        label = { Text("Jual", color = textGray) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        prefix = { Text("Rp ", color = textWhite) },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = primaryRed,
+                            unfocusedBorderColor = borderStrokeColor,
+                            focusedTextColor = textWhite,
+                            unfocusedTextColor = textWhite
+                        )
+                    )
+                }
                 Spacer(modifier = Modifier.height(12.dp))
                 
                 ExposedDropdownMenuBox(
@@ -424,7 +467,16 @@ fun EditProductDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onConfirm(product.id, editName, editPrice.toIntOrNull() ?: 0, editCategory, editProvider) },
+                onClick = { 
+                    onConfirm(
+                        product.id, 
+                        editName, 
+                        editPrice.toIntOrNull() ?: 0, 
+                        editOriginalPrice.toIntOrNull() ?: 0,
+                        editCategory, 
+                        editProvider
+                    ) 
+                },
                 colors = ButtonDefaults.buttonColors(containerColor = primaryRed),
                 shape = RoundedCornerShape(12.dp)
             ) {

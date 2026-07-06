@@ -8,9 +8,10 @@ import kotlinx.coroutines.flow.Flow
 data class TransactionWithUser(
     val id: Int,
     val userId: Int,
-    val username: String?, // Nama Customer
+    val username: String?,
     val productName: String,
     val price: Int,
+    val originalPrice: Int, // Tambahkan ini
     val phone: String,
     val paymentMethod: String,
     val status: String,
@@ -29,9 +30,9 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE id = :id LIMIT 1")
     suspend fun getById(id: Int): TransactionEntity?
 
-    // 🔥 Query JOIN untuk mendapatkan Nama Customer
+    // 🔥 Query JOIN dengan kolom originalPrice
     @Query("""
-        SELECT t.id, t.userId, u.username, t.productName, t.price, t.phone, t.paymentMethod, t.status, t.date 
+        SELECT t.id, t.userId, u.username, t.productName, t.price, t.originalPrice, t.phone, t.paymentMethod, t.status, t.date 
         FROM transactions t 
         LEFT JOIN users u ON t.userId = u.id 
         ORDER BY t.date DESC

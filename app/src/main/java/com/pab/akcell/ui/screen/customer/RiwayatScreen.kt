@@ -138,7 +138,8 @@ fun RiwayatScreen(
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(transactions.reversed()) { transaction ->
+                        // Perbaikan: Hapus .reversed() agar urutan tetap sesuai Database (Newest First)
+                        items(transactions) { transaction ->
                             FintechTransactionItem(
                                 transaction = transaction,
                                 cardBg = cardBg,
@@ -164,7 +165,8 @@ fun RiwayatScreen(
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(topUpHistory.reversed()) { topUp ->
+                        // Perbaikan: Hapus .reversed() agar urutan tetap sesuai Database (Newest First)
+                        items(topUpHistory) { topUp ->
                             FintechTopUpItem(
                                 topUp = topUp,
                                 cardBg = cardBg,

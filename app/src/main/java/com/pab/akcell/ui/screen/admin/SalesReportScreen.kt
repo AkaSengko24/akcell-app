@@ -7,27 +7,23 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBackIosNew
-import androidx.compose.material.icons.filled.ArrowForwardIos
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
-import com.pab.akcell.data.local.entity.TransactionEntity
+import com.pab.akcell.utils.ExportUtils
 import com.pab.akcell.utils.formatPrice
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -44,11 +40,15 @@ fun SalesReportScreen(
     rootNavController: NavHostController,
     viewModel: AdminViewModel = viewModel()
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    
     val selectedMonth by viewModel.selectedMonth.collectAsState()
     val transactions by viewModel.filteredTransactions.collectAsState()
     val topUps by viewModel.filteredTopUps.collectAsState()
     
     val salesRevenue by viewModel.monthlySalesRevenue.collectAsState()
+    val salesProfit by viewModel.monthlySalesProfit.collectAsState() // New State
     val topUpRevenue by viewModel.monthlyTopUpRevenue.collectAsState()
     val totalRevenue by viewModel.monthlyTotalRevenue.collectAsState()
 
@@ -60,17 +60,43 @@ fun SalesReportScreen(
             .background(bgColor)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                "LAPORAN PENJUALAN",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Black,
-                color = textGray,
-                letterSpacing = 1.5.sp
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "LAPORAN PENJUALAN",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Black,
+                    color = textGray,
+                    letterSpacing = 1.5.sp
+                )
+                
+                Row {
+                    IconButton(onClick = {
+                        scope.launch(Dispatchers.IO) {
+                            ExportUtils.printPdf(context, monthName, transactions, topUps, totalRevenue)
+                        }
+                    }) {
+                        Icon(Icons.Default.Print, "Print", tint = textWhite)
+                    }
+                    IconButton(onClick = {
+                        scope.launch(Dispatchers.IO) {
+                            ExportUtils.exportToExcel(
+                                context, monthName, transactions, topUps, 
+                                salesRevenue, salesProfit, topUpRevenue, totalRevenue
+                            )
+                        }
+                    }) {
+                        Icon(Icons.Default.FileDownload, "Export Excel", tint = successGreen)
+                    }
+                }
+            }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            // Pemilih Bulan Fintech Style
+            // Pemilih Bulan
             Surface(
                 color = cardBg,
                 shape = RoundedCornerShape(20.dp),
@@ -100,7 +126,7 @@ fun SalesReportScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Card Ringkasan Pendapatan - Fintech Gradient Style
+            // Card Ringkasan Pendapatan & Keuntungan
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(32.dp),
@@ -122,8 +148,6 @@ fun SalesReportScreen(
                         Text("Total Pendapatan", color = textGray, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
                     
-                    Spacer(Modifier.height(12.dp))
-                    
                     Text(
                         "Rp ${formatPrice(totalRevenue)}",
                         style = MaterialTheme.typography.headlineMedium,
@@ -132,17 +156,38 @@ fun SalesReportScreen(
                         fontSize = 32.sp
                     )
                     
+                    Spacer(modifier = Modifier.height(16.dp))
+                    
+                    // Box Keuntungan
+                    Surface(
+                        color = successGreen.copy(alpha = 0.1f),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text("Estimasi Keuntungan", color = successGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text("Rp ${formatPrice(salesProfit)}", color = textWhite, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                            }
+                            Icon(Icons.Default.AccountBalanceWallet, null, tint = successGreen, modifier = Modifier.size(24.dp))
+                        }
+                    }
+                    
                     Spacer(modifier = Modifier.height(20.dp))
                     HorizontalDivider(color = borderStrokeColor, thickness = 1.dp)
                     Spacer(modifier = Modifier.height(20.dp))
                     
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column {
-                            Text("Produk", color = textGray, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("Omzet Produk", color = textGray, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             Text("Rp ${formatPrice(salesRevenue)}", fontWeight = FontWeight.Black, color = textWhite, fontSize = 16.sp)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text("Top Up", color = textGray, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("Omzet Top Up", color = textGray, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             Text("Rp ${formatPrice(topUpRevenue)}", fontWeight = FontWeight.Black, color = primaryRed, fontSize = 16.sp)
                         }
                     }
@@ -165,18 +210,16 @@ fun SalesReportScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                // Tampilkan Transaksi Produk
                 items(transactions.filter { it.status == "SUCCESS" }.reversed()) { transaction ->
                     ReportItemCard(
                         title = transaction.productName,
-                        subtitle = "${transaction.phone} • Produk",
+                        subtitle = "${transaction.phone} • Untung Rp ${formatPrice(transaction.price - transaction.originalPrice)}",
                         date = transaction.date,
                         amount = transaction.price,
                         isTopUp = false
                     )
                 }
                 
-                // Tampilkan Top Up
                 items(topUps.filter { it.status == "APPROVED" }.reversed()) { topUp ->
                     ReportItemCard(
                         title = "Top Up Saldo",
@@ -231,7 +274,7 @@ private fun ReportItemCard(title: String, subtitle: String, date: Long, amount: 
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault()).format(Date(date)), 
+                        subtitle, 
                         color = textGray, 
                         fontSize = 11.sp
                     )

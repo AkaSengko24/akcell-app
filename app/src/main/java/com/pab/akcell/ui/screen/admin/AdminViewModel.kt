@@ -27,7 +27,6 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     val products: StateFlow<List<ProductEntity>> = _products
 
     val pendingTopUps: Flow<List<TopUpWithUser>> = topUpDao.getPendingTopUpWithUser()
-    
     val historyTopUps: Flow<List<TopUpWithUser>> = topUpDao.getHistoryTopUpWithUser()
 
     val allTopUps: StateFlow<List<TopUpEntity>> = topUpDao.getAllTopUp()
@@ -39,7 +38,6 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     val allTransactions: StateFlow<List<TransactionEntity>> = transactionDao.getAllFlow()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // --- State untuk Filter Laporan ---
     private val _selectedMonth = MutableStateFlow(Calendar.getInstance())
     val selectedMonth: StateFlow<Calendar> = _selectedMonth
 
@@ -69,25 +67,15 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         list.filter { it.status == "SUCCESS" }.sumOf { it.price }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
+    val monthlySalesProfit = filteredTransactions.map { list ->
+        list.filter { it.status == "SUCCESS" }.sumOf { it.price - it.originalPrice }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
     val monthlyTopUpRevenue = filteredTopUps.map { list ->
         list.filter { it.status == "APPROVED" }.sumOf { it.amount }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     val monthlyTotalRevenue = combine(monthlySalesRevenue, monthlyTopUpRevenue) { sales, topup ->
-        sales + topup
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
-
-    // ---------------------------------
-
-    val totalSalesRevenue: StateFlow<Int> = transactionDao.getAllFlow()
-        .map { list -> list.filter { it.status == "SUCCESS" }.sumOf { it.price } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
-
-    val totalTopUpRevenue: StateFlow<Int> = topUpDao.getAllTopUp()
-        .map { list -> list.filter { it.status == "APPROVED" }.sumOf { it.amount } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
-
-    val totalRevenue: StateFlow<Int> = combine(totalSalesRevenue, totalTopUpRevenue) { sales, topup ->
         sales + topup
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
@@ -113,9 +101,9 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun insertProduct(name: String, price: Int, category: String, provider: String) {
+    fun insertProduct(name: String, price: Int, originalPrice: Int, category: String, provider: String) {
         viewModelScope.launch {
-            productDao.insert(ProductEntity(name = name, price = price, category = category, provider = provider))
+            productDao.insert(ProductEntity(name = name, price = price, originalPrice = originalPrice, category = category, provider = provider))
             loadProducts()
         }
     }
@@ -127,20 +115,9 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun insertOrUpdateProduct(product: ProductEntity) {
+    fun updateProduct(id: Int, name: String, price: Int, originalPrice: Int, category: String, provider: String) {
         viewModelScope.launch {
-            if (product.id == 0) {
-                productDao.insert(product)
-            } else {
-                productDao.update(product.id, product.name, product.price, product.category, product.provider)
-            }
-            loadProducts()
-        }
-    }
-
-    fun updateProduct(id: Int, name: String, price: Int, category: String, provider: String) {
-        viewModelScope.launch {
-            productDao.update(id, name, price, category, provider)
+            productDao.updateProductFields(id, name, price, originalPrice, category, provider)
             loadProducts()
         }
     }
@@ -150,13 +127,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
             topUpDao.updateStatus(topUp.id, "APPROVED")
             userDao.topUp(topUp.userId, topUp.amount)
             _message.value = "Top up ${topUp.username} berhasil di-approve"
-            
-            // Notifikasi untuk User (notificationId menggunakan offset 100000 agar tidak tabrakan dengan transaksi)
-            notificationHelper.sendNotification(
-                "Top Up Berhasil!", 
-                "Saldo sebesar Rp ${topUp.amount} telah ditambahkan ke akun Anda.",
-                notificationId = 100000 + topUp.id
-            )
+            notificationHelper.sendNotification("Top Up Berhasil!", "Saldo sebesar Rp ${topUp.amount} telah ditambahkan ke akun Anda.", notificationId = 100000 + topUp.id)
         }
     }
 
@@ -164,13 +135,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             topUpDao.updateStatus(topUp.id, "REJECTED")
             _message.value = "Top up ${topUp.username} ditolak"
-            
-            // Notifikasi untuk User
-            notificationHelper.sendNotification(
-                "Top Up Ditolak", 
-                "Maaf, permintaan top up Anda sebesar Rp ${topUp.amount} tidak dapat diproses.",
-                notificationId = 100000 + topUp.id
-            )
+            notificationHelper.sendNotification("Top Up Ditolak", "Maaf, permintaan top up Anda sebesar Rp ${topUp.amount} tidak dapat diproses.", notificationId = 100000 + topUp.id)
         }
     }
 

@@ -27,6 +27,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.pab.akcell.data.local.database.dao.TopUpWithUser
 import com.pab.akcell.utils.formatPrice
 import java.text.SimpleDateFormat
 import java.util.*
@@ -46,7 +47,8 @@ fun TopUpDetailScreen(
     navController: NavHostController,
     viewModel: AdminViewModel = viewModel()
 ) {
-    val topUp by viewModel.selectedTopUp.collectAsState()
+    // 🔥 Pastikan import getValue/setValue dan berikan initial value null
+    val topUp by viewModel.selectedTopUp.collectAsState(initial = null)
     val context = LocalContext.current
     
     LaunchedEffect(topUpId) {
@@ -84,7 +86,6 @@ fun TopUpDetailScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // Efek Ambient Light
             Box(
                 modifier = Modifier
                     .size(250.dp)
@@ -109,7 +110,6 @@ fun TopUpDetailScreen(
                         else -> Color(0xFFFFD600)
                     }
 
-                    // Status Badge
                     Surface(
                         color = statusColor.copy(alpha = 0.15f),
                         shape = RoundedCornerShape(50),
@@ -124,7 +124,6 @@ fun TopUpDetailScreen(
                         )
                     }
 
-                    // Information Card
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(32.dp),
@@ -154,7 +153,6 @@ fun TopUpDetailScreen(
                         modifier = Modifier.align(Alignment.Start).padding(start = 8.dp, bottom = 12.dp)
                     )
 
-                    // Proof Image
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -181,7 +179,6 @@ fun TopUpDetailScreen(
 
                     Spacer(modifier = Modifier.height(40.dp))
 
-                    // Action Buttons
                     if (data.status == "PENDING") {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -214,7 +211,6 @@ fun TopUpDetailScreen(
                             }
                         }
                     }
-                    
                     Spacer(modifier = Modifier.height(32.dp))
                 }
             } ?: Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
